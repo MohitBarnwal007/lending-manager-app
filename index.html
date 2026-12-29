@@ -1,0 +1,2316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lending Business Manager</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Lending Manager" />
+  <style>
+    :root {
+      --background: #f8fafc;
+      --content: #f1f5f9;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --primary: #0f766e;
+      --primary-foreground: #ffffff;
+      --link: #0284c7;
+      --success: #15803d;
+      --warning: #b45309;
+      --error: #dc2626;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0b1120;
+        --content: #111827;
+        --card: #172033;
+        --border: #273449;
+        --foreground: #f1f5f9;
+        --muted-foreground: #94a3b8;
+        --primary: #14b8a6;
+        --primary-foreground: #042f2e;
+        --link: #38bdf8;
+        --success: #22c55e;
+        --warning: #f59e0b;
+        --error: #f87171;
+      }
+    }
+  </style>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    /* Modal backdrop */
+    .modal-backdrop {
+      background: rgba(0, 0, 0, 0.52);
+      backdrop-filter: blur(2px);
+    }
+    /* Subtle badge tint helpers using semantic vars via color-mix */
+    .badge-error {
+      color: var(--error);
+      background: color-mix(in srgb, var(--error) 14%, transparent);
+      border: 1px solid color-mix(in srgb, var(--error) 30%, transparent);
+    }
+    .badge-success {
+      color: var(--success);
+      background: color-mix(in srgb, var(--success) 14%, transparent);
+      border: 1px solid color-mix(in srgb, var(--success) 30%, transparent);
+    }
+    .badge-warning {
+      color: var(--warning);
+      background: color-mix(in srgb, var(--warning) 16%, transparent);
+      border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent);
+    }
+    .badge-muted {
+      color: var(--muted-foreground);
+      background: color-mix(in srgb, var(--muted-foreground) 12%, transparent);
+      border: 1px solid var(--border);
+    }
+    .badge-primary {
+      color: var(--primary);
+      background: color-mix(in srgb, var(--primary) 13%, transparent);
+      border: 1px solid color-mix(in srgb, var(--primary) 28%, transparent);
+    }
+    .row-overdue {
+      background: color-mix(in srgb, var(--error) 5%, transparent);
+    }
+    .row-overdue:hover {
+      background: color-mix(in srgb, var(--error) 9%, transparent);
+    }
+    .row-normal:hover {
+      background: color-mix(in srgb, var(--primary) 5%, transparent);
+    }
+    .btn-ghost {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--foreground);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-ghost:hover {
+      background: color-mix(in srgb, var(--foreground) 6%, var(--card));
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      transition: opacity 0.15s ease;
+    }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-success {
+      background: var(--success);
+      color: #ffffff;
+      transition: opacity 0.15s ease;
+    }
+    .btn-success:hover { opacity: 0.9; }
+    .input-base {
+      background: var(--background);
+      color: var(--foreground);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.875rem;
+      outline: none;
+      width: 100%;
+    }
+    .input-base:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 22%, transparent);
+    }
+    .tab-active {
+      color: var(--primary);
+      border-bottom: 2px solid var(--primary);
+      font-weight: 600;
+    }
+    .tab-inactive {
+      color: var(--muted-foreground);
+      border-bottom: 2px solid transparent;
+    }
+    .tab-inactive:hover {
+      color: var(--foreground);
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in { animation: fadeSlide 0.18s ease-out; }
+    /* Toast */
+    #toast-container {
+      position: fixed;
+      bottom: 1rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      pointer-events: none;
+      width: calc(100% - 2rem);
+      max-width: 420px;
+    }
+    .toast-item {
+      pointer-events: auto;
+      background: var(--foreground);
+      color: var(--background);
+      padding: 0.625rem 0.95rem;
+      border-radius: 0.625rem;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      animation: fadeSlide 0.18s ease-out;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div id="app" class="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-20">
+    <!-- Top Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--border)]">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <div class="w-8 h-8 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-bold text-sm shrink-0">
+            ₹
+          </div>
+          <h1 id="business-title" class="text-lg sm:text-xl font-bold tracking-tight truncate">Lending Business</h1>
+          <span id="sync-status-pill" class="badge-muted text-xs px-2 py-0.5 rounded-full font-medium cursor-pointer" title="Open Sync settings">
+            Local Saved
+          </span>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)] mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          <span>Interest calculated as of <strong id="header-as-of" class="text-[var(--foreground)]"></strong></span>
+          <span>•</span>
+          <button id="btn-change-asof" class="text-[var(--link)] hover:underline cursor-pointer">Change date</button>
+          <span id="asof-reset-wrap" class="hidden">
+            <span>•</span>
+            <button id="btn-reset-asof" class="text-[var(--warning)] hover:underline cursor-pointer">Back to today</button>
+          </span>
+        </p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-export-quick" class="btn-ghost px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer" title="Download Excel-compatible CSV">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span class="hidden sm:inline">Excel CSV</span>
+        </button>
+        <button id="btn-sync-now" class="hidden btn-ghost px-3 py-2 rounded-lg text-xs font-medium items-center gap-1.5 cursor-pointer" title="Sync with Google Sheets">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          <span class="hidden sm:inline">Sync</span>
+        </button>
+        <button id="btn-add-loan" class="btn-primary px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer shadow-sm">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>New Loan</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- KPI Summary Strip -->
+    <section id="kpi-strip" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 mt-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4">
+        <div class="text-xs text-[var(--muted-foreground)] font-medium">Total Principal</div>
+        <div id="kpi-principal" class="text-lg sm:text-2xl font-bold tabular-nums mt-1">₹0</div>
+        <div id="kpi-count" class="text-xs text-[var(--muted-foreground)] mt-0.5 tabular-nums">0 active loans</div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4">
+        <div class="text-xs text-[var(--muted-foreground)] font-medium">Interest Due</div>
+        <div id="kpi-interest" class="text-lg sm:text-2xl font-bold tabular-nums mt-1 text-[var(--error)]">₹0</div>
+        <div id="kpi-monthly" class="text-xs text-[var(--muted-foreground)] mt-0.5 tabular-nums">₹0 / month rate</div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4">
+        <div class="text-xs text-[var(--muted-foreground)] font-medium">Total Receivable</div>
+        <div id="kpi-balance" class="text-lg sm:text-2xl font-bold tabular-nums mt-1 text-[var(--primary)]">₹0</div>
+        <div id="kpi-roi" class="text-xs text-[var(--muted-foreground)] mt-0.5 tabular-nums">Avg ROI 0%</div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4">
+        <div class="text-xs text-[var(--muted-foreground)] font-medium">Pending Follow-ups</div>
+        <div id="kpi-overdue" class="text-lg sm:text-2xl font-bold tabular-nums mt-1 text-[var(--warning)]">0</div>
+        <div class="mt-0.5">
+          <button id="btn-jump-reminders" class="text-xs text-[var(--link)] hover:underline cursor-pointer font-medium">Send reminders →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Navigation Tabs -->
+    <nav class="mt-5 border-b border-[var(--border)] flex items-center gap-1 overflow-x-auto no-scrollbar" role="tablist">
+      <button id="tab-btn-loans" data-tab="loans" class="tab-active px-3.5 py-2.5 text-sm whitespace-nowrap cursor-pointer flex items-center gap-1.5" role="tab">
+        <span>Loans</span>
+        <span id="badge-tab-loans" class="badge-primary text-xs px-1.5 py-0.5 rounded-full tabular-nums">0</span>
+      </button>
+      <button id="tab-btn-borrowers" data-tab="borrowers" class="tab-inactive px-3.5 py-2.5 text-sm whitespace-nowrap cursor-pointer flex items-center gap-1.5" role="tab">
+        <span>Borrowers</span>
+        <span id="badge-tab-borrowers" class="badge-muted text-xs px-1.5 py-0.5 rounded-full tabular-nums">0</span>
+      </button>
+      <button id="tab-btn-reminders" data-tab="reminders" class="tab-inactive px-3.5 py-2.5 text-sm whitespace-nowrap cursor-pointer flex items-center gap-1.5" role="tab">
+        <span>Reminders</span>
+        <span id="badge-tab-reminders" class="badge-error text-xs px-1.5 py-0.5 rounded-full tabular-nums">0</span>
+      </button>
+      <button id="tab-btn-sync" data-tab="sync" class="tab-inactive px-3.5 py-2.5 text-sm whitespace-nowrap cursor-pointer flex items-center gap-1.5" role="tab">
+        <span>History &amp; Sync</span>
+      </button>
+    </nav>
+
+    <!-- ==================== TAB 1: LOANS ==================== -->
+    <main id="tab-loans" class="mt-4 animate-in">
+      <!-- Compact Search + Filter Bar -->
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+        <div class="relative flex-1 min-w-0">
+          <svg class="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)] pointer-events-none" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="loan-search" type="search" placeholder="Search borrower name or loan ID (e.g. RS-L01)..." class="input-base pl-9" />
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="loan-borrower-filter" class="input-base sm:w-44" aria-label="Filter by borrower">
+            <option value="">All borrowers</option>
+          </select>
+          <select id="loan-sort" class="input-base sm:w-40" aria-label="Sort loans">
+            <option value="date_asc">Oldest first</option>
+            <option value="date_desc">Newest first</option>
+            <option value="due_desc">Highest due</option>
+            <option value="principal_desc">Highest principal</option>
+            <option value="roi_desc">Highest ROI</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Status Chips -->
+      <div class="flex items-center gap-1.5 mt-3 overflow-x-auto no-scrollbar pb-1" id="status-chips">
+        <button data-status="active" class="status-chip px-3 py-1 rounded-full text-xs font-medium cursor-pointer whitespace-nowrap">Active</button>
+        <button data-status="overdue" class="status-chip px-3 py-1 rounded-full text-xs font-medium cursor-pointer whitespace-nowrap">Overdue</button>
+        <button data-status="soon" class="status-chip px-3 py-1 rounded-full text-xs font-medium cursor-pointer whitespace-nowrap">Due in 5d</button>
+        <button data-status="current" class="status-chip px-3 py-1 rounded-full text-xs font-medium cursor-pointer whitespace-nowrap">Up to date</button>
+        <button data-status="closed" class="status-chip px-3 py-1 rounded-full text-xs font-medium cursor-pointer whitespace-nowrap">Closed</button>
+        <button data-status="all" class="status-chip px-3 py-1 rounded-full text-xs font-medium cursor-pointer whitespace-nowrap">All</button>
+      </div>
+
+      <!-- Desktop Table View (md+) -->
+      <div class="hidden md:block mt-3 bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm border-collapse">
+            <thead>
+              <tr class="bg-[var(--content)] text-[var(--muted-foreground)] text-xs uppercase tracking-wider border-b border-[var(--border)]">
+                <th class="text-left font-semibold py-2.5 px-3">Date</th>
+                <th class="text-left font-semibold py-2.5 px-3">Borrower</th>
+                <th class="text-left font-semibold py-2.5 px-3">Loan ID</th>
+                <th class="text-right font-semibold py-2.5 px-3">Principal</th>
+                <th class="text-right font-semibold py-2.5 px-3">ROI / mo</th>
+                <th class="text-right font-semibold py-2.5 px-3">Interest Due</th>
+                <th class="text-right font-semibold py-2.5 px-3">Balance</th>
+                <th class="text-left font-semibold py-2.5 px-3">Last Settled</th>
+                <th class="text-left font-semibold py-2.5 px-3">Status</th>
+                <th class="text-right font-semibold py-2.5 px-3">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="loans-table-body" class="divide-y divide-[var(--border)]"></tbody>
+            <tfoot id="loans-table-foot" class="border-t-2 border-[var(--border)] bg-[var(--content)] font-semibold"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- Mobile Card List (< md) -->
+      <div id="loans-cards-list" class="md:hidden mt-3 space-y-2.5"></div>
+
+      <!-- Empty State -->
+      <div id="loans-empty" class="hidden mt-6 text-center py-10 px-4 bg-[var(--card)] border border-[var(--border)] rounded-xl">
+        <div class="text-base font-semibold">No loans match this filter</div>
+        <p class="text-xs text-[var(--muted-foreground)] mt-1">Add a loan with "+ New Loan", import your CSV file, or connect Google Sheets in "History & Sync".</p>
+        <button id="btn-clear-filters" class="btn-ghost mt-3 px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer">Reset filters</button>
+      </div>
+
+      <!-- Reconciliation Insight Strip -->
+      <div class="mt-3 px-3.5 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+        <span id="ledger-insight-text">Start by adding a loan, importing your CSV, or connecting your Google Sheet in History & Sync.</span>
+        <span class="tabular-nums">Weighted ROI: <strong id="insight-wroi" class="text-[var(--foreground)]">0%</strong> • Simple Avg: <strong id="insight-sroi" class="text-[var(--foreground)]">0%</strong></span>
+      </div>
+    </main>
+
+    <!-- ==================== TAB 2: BORROWERS ==================== -->
+    <section id="tab-borrowers" class="hidden mt-4 animate-in">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <p class="text-xs text-[var(--muted-foreground)]">
+          Consolidated view per borrower. Save a phone number once to enable 1-tap WhatsApp &amp; SMS reminders for all their loans.
+        </p>
+        <label class="flex items-center gap-2 text-xs text-[var(--foreground)] cursor-pointer select-none">
+          <input id="toggle-merge-paren" type="checkbox" class="accent-[var(--primary)] w-4 h-4 rounded" />
+          <span>Merge names with brackets (e.g. "(p)")</span>
+        </label>
+      </div>
+      <div id="borrowers-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- ==================== TAB 3: REMINDERS ==================== -->
+    <section id="tab-reminders" class="hidden mt-4 animate-in space-y-4">
+      <!-- Controls Card -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-bold">Reminder Settings</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Pick a language, add your UPI ID (optional), and send reminders in one tap.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="rem-lang" class="input-base w-auto text-xs py-1.5" aria-label="Reminder language">
+              <option value="hinglish">Hinglish</option>
+              <option value="hindi">Hindi (हिंदी)</option>
+              <option value="english">English</option>
+            </select>
+            <select id="rem-mode" class="input-base w-auto text-xs py-1.5" aria-label="Reminder grouping">
+              <option value="borrower">Combined per Borrower</option>
+              <option value="loan">Individual Loan</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="rem-upi" class="block text-xs text-[var(--muted-foreground)] mb-1">Your UPI ID (optional — added in message)</label>
+            <input id="rem-upi" type="text" placeholder="e.g. yourname@ybl or 98XXXXXXXX@paytm" class="input-base text-xs" />
+          </div>
+          <div>
+            <label for="rem-business" class="block text-xs text-[var(--muted-foreground)] mb-1">Your Name / Business Label</label>
+            <input id="rem-business" type="text" placeholder="e.g. Lending Business" class="input-base text-xs" />
+          </div>
+        </div>
+        <details class="text-xs">
+          <summary class="cursor-pointer text-[var(--link)] font-medium select-none">Customize message template</summary>
+          <div class="mt-2 space-y-2">
+            <textarea id="rem-template" rows="6" class="input-base font-mono text-xs"></textarea>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[var(--muted-foreground)]">
+              <span>Placeholders: <code>{name}</code> <code>{loan_list}</code> <code>{principal}</code> <code>{interest_due}</code> <code>{total_due}</code> <code>{date}</code> <code>{upi_line}</code> <code>{sender}</code></span>
+              <button id="btn-reset-template" class="text-[var(--link)] hover:underline cursor-pointer">Reset default</button>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- Reminder Queue -->
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold" id="rem-queue-title">Overdue &amp; Upcoming Queue</h3>
+        <label class="flex items-center gap-2 text-xs text-[var(--muted-foreground)] cursor-pointer select-none">
+          <input id="toggle-include-soon" type="checkbox" checked class="accent-[var(--primary)] w-3.5 h-3.5 rounded" />
+          <span>Include due in 5 days</span>
+        </label>
+      </div>
+      <div id="reminders-queue" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== TAB 4: HISTORY & SYNC ==================== -->
+    <section id="tab-sync" class="hidden mt-4 animate-in space-y-4">
+      <!-- Cloud Sync Card (Google Sheets) -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold flex items-center gap-2">
+              <span>Live Multi-Device Sync (Google Sheets)</span>
+              <span id="sync-card-badge" class="badge-muted text-xs px-2 py-0.5 rounded-full font-medium">Not Connected</span>
+            </h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+              Connect a free Google Sheet once so every edit on your mobile and laptop stays 100% synced — no more WPS Cloud conflict errors.
+            </p>
+          </div>
+          <span id="sync-last-time" class="text-xs text-[var(--muted-foreground)]"></span>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="sync-url-input" type="url" placeholder="Paste Google Apps Script Web App URL (https://script.google.com/macros/s/.../exec)" class="input-base text-xs flex-1" />
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="btn-save-sync-url" class="btn-primary px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer">Save &amp; Connect</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <label class="flex items-center gap-2 text-xs cursor-pointer select-none">
+            <input id="toggle-auto-sync" type="checkbox" class="accent-[var(--primary)] w-4 h-4 rounded" />
+            <span>Auto-sync to Google Sheet on every change</span>
+          </label>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-cloud-pull" class="btn-ghost px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">Pull from Sheet</button>
+            <button id="btn-cloud-push" class="btn-ghost px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">Push to Sheet</button>
+          </div>
+        </div>
+
+        <details class="border-t border-[var(--border)] pt-3 text-xs">
+          <summary class="cursor-pointer font-semibold text-[var(--link)] select-none">Free 3-minute setup: Copy Google Apps Script Code</summary>
+          <ol class="list-decimal list-inside space-y-1 text-[var(--muted-foreground)] mt-2 leading-relaxed">
+            <li>Open <strong class="text-[var(--foreground)]">sheets.google.com</strong> and create a new sheet named <code>LENDING BUSINESS</code>.</li>
+            <li>Go to <strong class="text-[var(--foreground)]">Extensions → Apps Script</strong>, delete existing code, and paste the script below.</li>
+            <li>Click <strong class="text-[var(--foreground)]">Deploy → New deployment → Web app</strong>. Set <em>Execute as: Me</em> and <em>Who has access: Anyone</em>.</li>
+            <li>Copy the generated <code>/exec</code> URL and paste it above (on both your laptop &amp; mobile!).</li>
+          </ol>
+          <div class="mt-2 relative">
+            <button id="btn-copy-gas" class="btn-ghost px-2.5 py-1 rounded text-xs font-medium absolute right-2 top-2 cursor-pointer">Copy Script</button>
+            <pre id="gas-code-preview" class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3 text-xs font-mono overflow-x-auto max-h-60 leading-relaxed"></pre>
+          </div>
+        </details>
+      </div>
+
+      <!-- Excel CSV & Backup Card -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <h2 class="text-sm font-bold">Excel / CSV Import &amp; Export</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Export opens directly in Excel, WPS, or Google Sheets. Import supports your exact columns (<code>DATE, NAME, LOAN ID, PRINCIPLE, ROI (MONTHLY), LAST SETTLED</code>).</p>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-export-csv" class="btn-primary px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer">Download Loans CSV</button>
+            <button id="btn-export-history-csv" class="btn-ghost px-3 py-2 rounded-lg text-xs font-medium cursor-pointer">Download History CSV</button>
+            <label class="btn-ghost px-3 py-2 rounded-lg text-xs font-medium cursor-pointer inline-flex items-center">
+              <span>Import CSV</span>
+              <input id="input-import-csv" type="file" accept=".csv,text/csv" class="hidden" />
+            </label>
+          </div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <h2 class="text-sm font-bold">Full Backup &amp; Reset</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Save a complete JSON backup (all loans, phone numbers, payment logs, and reminder templates) or restore anytime.</p>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-export-json" class="btn-ghost px-3 py-2 rounded-lg text-xs font-medium cursor-pointer">Export Backup JSON</button>
+            <label class="btn-ghost px-3 py-2 rounded-lg text-xs font-medium cursor-pointer inline-flex items-center">
+              <span>Restore JSON</span>
+              <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+            <button id="btn-reset-demo" class="px-3 py-2 rounded-lg text-xs font-medium cursor-pointer badge-error">Clear Local Data</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Payment History Ledger -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold">Payment &amp; Activity History</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Every interest settlement, principal payment, and loan update is logged automatically.</p>
+          </div>
+          <span id="history-summary-pill" class="badge-success text-xs px-2.5 py-0.5 rounded-full font-semibold tabular-nums">Collected: ₹0</span>
+        </div>
+        <div id="history-list" class="divide-y divide-[var(--border)]"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== MODAL: ADD / EDIT LOAN ==================== -->
+  <div id="modal-loan" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-t-2xl sm:rounded-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto shadow-2xl animate-in">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-[var(--border)] sticky top-0 bg-[var(--card)]">
+        <h2 id="modal-loan-title" class="text-base font-bold">Add New Loan</h2>
+        <button data-close-modal="modal-loan" class="p-1 rounded-lg hover:bg-[var(--content)] text-[var(--muted-foreground)] cursor-pointer" aria-label="Close">✕</button>
+      </div>
+      <form id="form-loan" class="p-4 space-y-3">
+        <input type="hidden" id="loan-edit-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="loan-name" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Borrower Name *</label>
+            <input id="loan-name" type="text" list="borrower-datalist" required placeholder="e.g. RAHUL SHARMA" class="input-base uppercase" />
+            <datalist id="borrower-datalist"></datalist>
+          </div>
+          <div>
+            <label for="loan-code" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Loan ID *</label>
+            <input id="loan-code" type="text" required placeholder="e.g. RS-L01" class="input-base uppercase font-mono" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div class="col-span-2 sm:col-span-1">
+            <label for="loan-principal" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Principal (₹) *</label>
+            <input id="loan-principal" type="number" min="1" step="1" required placeholder="5000" class="input-base tabular-nums" />
+          </div>
+          <div>
+            <label for="loan-roi" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">ROI % / month *</label>
+            <input id="loan-roi" type="number" min="0" step="0.1" required placeholder="10" class="input-base tabular-nums" />
+          </div>
+          <div>
+            <label for="loan-date" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Loan Date *</label>
+            <input id="loan-date" type="date" required class="input-base" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="loan-last-settled" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Last Settled Date *</label>
+            <input id="loan-last-settled" type="date" required class="input-base" />
+          </div>
+          <div>
+            <label for="loan-phone" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Phone (optional, for reminders)</label>
+            <input id="loan-phone" type="tel" placeholder="9876543210" class="input-base tabular-nums" />
+          </div>
+        </div>
+        <div>
+          <label for="loan-notes" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Notes (optional)</label>
+          <input id="loan-notes" type="text" placeholder="e.g. Cash given, monthly 10% agreed" class="input-base" />
+        </div>
+        <div class="bg-[var(--content)] border border-[var(--border)] rounded-lg px-3 py-2 flex items-center justify-between text-xs">
+          <span class="text-[var(--muted-foreground)]">Monthly interest preview</span>
+          <strong id="loan-monthly-preview" class="tabular-nums text-[var(--primary)]">₹0 / month</strong>
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-delete-loan" class="hidden px-3 py-2 rounded-lg text-xs font-semibold badge-error cursor-pointer">Delete</button>
+            <button type="button" id="btn-toggle-close-loan" class="hidden px-3 py-2 rounded-lg text-xs font-medium btn-ghost cursor-pointer">Mark Closed</button>
+          </div>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" data-close-modal="modal-loan" class="btn-ghost px-3.5 py-2 rounded-lg text-xs font-medium cursor-pointer">Cancel</button>
+            <button type="submit" class="btn-primary px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer">Save Loan</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SETTLE / RECORD PAYMENT ==================== -->
+  <div id="modal-settle" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-t-2xl sm:rounded-2xl w-full max-w-md max-h-[92vh] overflow-y-auto shadow-2xl animate-in">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-[var(--border)]">
+        <div>
+          <h2 class="text-base font-bold">Record Payment / Settle</h2>
+          <p id="settle-subtitle" class="text-xs text-[var(--muted-foreground)]"></p>
+        </div>
+        <button data-close-modal="modal-settle" class="p-1 rounded-lg hover:bg-[var(--content)] text-[var(--muted-foreground)] cursor-pointer" aria-label="Close">✕</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <!-- Quick Summary -->
+        <div class="grid grid-cols-3 gap-2 text-center bg-[var(--content)] border border-[var(--border)] rounded-xl p-2.5">
+          <div>
+            <div class="text-xs text-[var(--muted-foreground)]">Principal</div>
+            <div id="settle-info-principal" class="text-sm font-bold tabular-nums">₹0</div>
+          </div>
+          <div>
+            <div class="text-xs text-[var(--muted-foreground)]">Int. Due</div>
+            <div id="settle-info-interest" class="text-sm font-bold tabular-nums text-[var(--error)]">₹0</div>
+          </div>
+          <div>
+            <div class="text-xs text-[var(--muted-foreground)]">Total</div>
+            <div id="settle-info-balance" class="text-sm font-bold tabular-nums text-[var(--primary)]">₹0</div>
+          </div>
+        </div>
+
+        <!-- Type Switcher -->
+        <div class="grid grid-cols-3 gap-1.5 bg-[var(--content)] p-1 rounded-lg">
+          <button type="button" data-settle-type="interest" class="settle-type-btn py-1.5 rounded-md text-xs font-semibold cursor-pointer">Interest Only</button>
+          <button type="button" data-settle-type="principal" class="settle-type-btn py-1.5 rounded-md text-xs font-semibold cursor-pointer">Part Principal</button>
+          <button type="button" data-settle-type="close" class="settle-type-btn py-1.5 rounded-md text-xs font-semibold cursor-pointer">Full Close</button>
+        </div>
+
+        <form id="form-settle" class="space-y-3">
+          <input type="hidden" id="settle-loan-id" />
+          <div id="settle-interest-fields" class="space-y-2.5">
+            <div>
+              <label for="settle-months" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Months settled</label>
+              <input id="settle-months" type="number" min="1" step="1" class="input-base tabular-nums" />
+              <div class="flex items-center justify-between text-xs mt-1 text-[var(--muted-foreground)]">
+                <span>New last settled: <strong id="settle-new-date" class="text-[var(--foreground)]"></strong></span>
+                <span class="tabular-nums">Amount: <strong id="settle-int-amount" class="text-[var(--success)]">₹0</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <div id="settle-principal-fields" class="hidden space-y-2.5">
+            <div>
+              <label for="settle-principal-amt" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Principal amount received (₹)</label>
+              <input id="settle-principal-amt" type="number" min="1" step="1" class="input-base tabular-nums" />
+              <div class="text-xs mt-1 text-[var(--muted-foreground)]">
+                Remaining principal: <strong id="settle-rem-principal" class="text-[var(--foreground)] tabular-nums">₹0</strong>
+              </div>
+            </div>
+          </div>
+
+          <div id="settle-close-fields" class="hidden">
+            <div class="p-3 rounded-lg badge-success text-xs leading-relaxed">
+              This will mark the loan as <strong>CLOSED</strong>, log total payment of <strong id="settle-close-total" class="tabular-nums">₹0</strong> (principal + pending interest), and stop future interest from accruing.
+            </div>
+          </div>
+
+          <div>
+            <label for="settle-note" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Payment Note / Mode (optional)</label>
+            <input id="settle-note" type="text" placeholder="e.g. UPI / Cash received" class="input-base text-xs" />
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border)]">
+            <button type="button" data-close-modal="modal-settle" class="btn-ghost px-3.5 py-2 rounded-lg text-xs font-medium cursor-pointer">Cancel</button>
+            <button type="submit" id="btn-confirm-settle" class="btn-success px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer">Confirm Settlement</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: AS-OF DATE PICKER ==================== -->
+  <div id="modal-asof" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl w-full max-w-xs p-4 space-y-3 shadow-2xl animate-in">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold">Calculate Interest As Of</h2>
+        <button data-close-modal="modal-asof" class="text-[var(--muted-foreground)] cursor-pointer">✕</button>
+      </div>
+      <p class="text-xs text-[var(--muted-foreground)]">Preview how much interest will be due on any future (or past) date.</p>
+      <input id="input-asof-date" type="date" class="input-base" />
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="btn-asof-today" class="btn-ghost px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">Today</button>
+        <button id="btn-asof-apply" class="btn-primary px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container"></div>
+
+  <script>
+    // =========================================================================
+    // 1. EXACT DATA FROM USER'S EXCEL SHEET (LENDING BUSINESS.xlsx)
+    // =========================================================================
+    const INITIAL_LOANS = [];
+
+    const DEFAULT_TEMPLATES = {
+      hinglish: `Namaste {name} ji,
+
+Aapke lending account ka pending update ({date}):
+{loan_list}
+
+• Total Principal: {principal}
+• Pending Interest: {interest_due}
+• Total Balance: {total_due}
+
+Kripya pending interest / payment jaldi clear kar dein.{upi_line}
+
+Dhanyawad!
+{sender}`,
+      hindi: `नमस्ते {name} जी,
+
+आपके लोन खाते का विवरण ({date}):
+{loan_list}
+
+• कुल मूलधन (Principal): {principal}
+• बकाया ब्याज (Interest Due): {interest_due}
+• कुल राशि (Total Balance): {total_due}
+
+कृपया बकाया ब्याज / भुगतान शीघ्र जमा कर दें।{upi_line}
+
+धन्यवाद!
+{sender}`,
+      english: `Hello {name},
+
+Here is the pending update for your loan account ({date}):
+{loan_list}
+
+• Total Principal: {principal}
+• Interest Due: {interest_due}
+• Total Balance: {total_due}
+
+Kindly clear the pending interest/payment at the earliest.{upi_line}
+
+Thank you!
+{sender}`
+    };
+
+    const GOOGLE_APPS_SCRIPT_CODE = `// Paste in Google Sheet → Extensions → Apps Script
+// Deploy → New deployment → Web app (Execute as: Me, Access: Anyone)
+
+function doGet(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const dataSheet = ss.getSheetByName('_APP_DATA');
+  let raw = '';
+  if (dataSheet) {
+    raw = dataSheet.getRange('A1').getValue() || '';
+  }
+  const output = raw ? raw : JSON.stringify({ empty: true });
+  return ContentService
+    .createTextOutput(output)
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const payload = JSON.parse(e.postData.contents);
+    if (payload.action !== 'save' || !payload.state) {
+      return jsonOut({ ok: false, error: 'Invalid request' });
+    }
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    // 1. Store exact JSON state for instant two-way sync
+    let dataSheet = ss.getSheetByName('_APP_DATA');
+    if (!dataSheet) {
+      dataSheet = ss.insertSheet('_APP_DATA');
+      dataSheet.hideSheet();
+    }
+    const jsonStr = JSON.stringify({ ok: true, updatedAt: new Date().toISOString(), state: payload.state });
+    dataSheet.getRange('A1').setValue(jsonStr);
+
+    // 2. Mirror readable Loans table into Sheet "Loans"
+    let loanSheet = ss.getSheetByName('Loans');
+    if (!loanSheet) loanSheet = ss.insertSheet('Loans');
+    loanSheet.clear();
+    const rows = [['DATE', 'NAME', 'LOAN ID', 'PRINCIPAL', 'ROI (MONTHLY %)', 'LAST SETTLED', 'STATUS', 'PHONE', 'NOTES']];
+    const borrowers = payload.state.borrowers || {};
+    (payload.state.loans || []).forEach(function(l) {
+      const b = borrowers[l.name.trim().toUpperCase()] || {};
+      rows.push([l.date, l.name, l.loanId, l.principal, l.roi, l.lastSettled, l.status, b.phone || '', l.notes || '']);
+    });
+    loanSheet.getRange(1, 1, rows.length, rows[0].length).setValues(rows);
+
+    // 3. Mirror History log into Sheet "History"
+    let histSheet = ss.getSheetByName('History');
+    if (!histSheet) histSheet = ss.insertSheet('History');
+    histSheet.clear();
+    const hRows = [['TIMESTAMP', 'LOAN ID', 'NAME', 'TYPE', 'AMOUNT', 'MONTHS', 'NOTE']];
+    (payload.state.history || []).forEach(function(h) {
+      hRows.push([h.timestamp, h.loanId, h.name, h.type, h.amount, h.months || '', h.note || '']);
+    });
+    histSheet.getRange(1, 1, hRows.length, hRows[0].length).setValues(hRows);
+
+    return jsonOut({ ok: true, updatedAt: new Date().toISOString(), count: rows.length - 1 });
+  } catch (err) {
+    return jsonOut({ ok: false, error: err.toString() });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function jsonOut(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+
+    const STORAGE_KEY = 'lending_business_manager_v1';
+
+    // =========================================================================
+    // 2. DATE & FORMATTING HELPERS (Timezone-Safe YYYY-MM-DD)
+    // =========================================================================
+    const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+    function todayISO() {
+      const d = new Date();
+      return formatISO(d.getFullYear(), d.getMonth() + 1, d.getDate());
+    }
+    function formatISO(y, m, d) {
+      return `${String(y).padStart(4,'0')}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    }
+    function parseISO(str) {
+      const [y, m, d] = (str || todayISO()).split('-').map(Number);
+      return { y, m, d };
+    }
+    function formatDisplayDate(str) {
+      if (!str) return '-';
+      const { y, m, d } = parseISO(str);
+      return `${String(d).padStart(2,'0')}-${MONTHS_SHORT[m - 1]}-${String(y).slice(-2)}`;
+    }
+    function daysBetween(fromStr, toStr) {
+      const a = parseISO(fromStr);
+      const b = parseISO(toStr);
+      const t1 = Date.UTC(a.y, a.m - 1, a.d);
+      const t2 = Date.UTC(b.y, b.m - 1, b.d);
+      return Math.round((t2 - t1) / 86400000);
+    }
+    function lastDayOfMonth(y, m) {
+      return new Date(y, m, 0).getDate();
+    }
+    function completedMonths(fromStr, toStr) {
+      const f = parseISO(fromStr);
+      const t = parseISO(toStr);
+      if (daysBetween(fromStr, toStr) <= 0) return 0;
+      let m = (t.y - f.y) * 12 + (t.m - f.m);
+      const tLast = lastDayOfMonth(t.y, t.m);
+      if (t.d < f.d && t.d !== tLast) m -= 1;
+      return Math.max(0, m);
+    }
+    function addMonthsClamped(str, add) {
+      const { y, m, d } = parseISO(str);
+      const totalM = (m - 1) + add;
+      const ny = y + Math.floor(totalM / 12);
+      const nm = ((totalM % 12) + 12) % 12 + 1;
+      const nd = Math.min(d, lastDayOfMonth(ny, nm));
+      return formatISO(ny, nm, nd);
+    }
+    function formatINR(num) {
+      const v = Math.round(Number(num) || 0);
+      return '₹' + v.toLocaleString('en-IN');
+    }
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+    function normKey(name, mergeParen = false) {
+      let s = String(name || '').trim().toUpperCase();
+      if (mergeParen) s = s.replace(/\s*\([^)]*\)\s*/g, '').trim();
+      return s;
+    }
+    function cleanPhoneForWA(phone) {
+      const digits = String(phone || '').replace(/\D/g, '');
+      if (!digits) return '';
+      if (digits.length === 10) return '91' + digits;
+      if (digits.length === 11 && digits.startsWith('0')) return '91' + digits.slice(1);
+      return digits;
+    }
+    function uid(prefix = 'id') {
+      return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+    }
+
+    // =========================================================================
+    // 3. STATE MANAGEMENT & PERSISTENCE
+    // =========================================================================
+    function makeDefaultState() {
+      return {
+        loans: INITIAL_LOANS.map(l => ({ ...l })),
+        borrowers: {},
+        history: [],
+        settings: {
+          businessName: 'Lending Business',
+          upiId: '',
+          reminderLang: 'hinglish',
+          reminderMode: 'borrower',
+          mergeParenNames: false,
+          syncUrl: '',
+          autoSync: false,
+          lastSynced: '',
+          customTemplates: { ...DEFAULT_TEMPLATES },
+          asOfDate: ''
+        }
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return makeDefaultState();
+        const parsed = JSON.parse(raw);
+        const def = makeDefaultState();
+        return {
+          loans: Array.isArray(parsed.loans) ? parsed.loans : def.loans,
+          borrowers: parsed.borrowers && typeof parsed.borrowers === 'object' ? parsed.borrowers : def.borrowers,
+          history: Array.isArray(parsed.history) ? parsed.history : [],
+          settings: {
+            ...def.settings,
+            ...(parsed.settings || {}),
+            customTemplates: {
+              ...DEFAULT_TEMPLATES,
+              ...((parsed.settings && parsed.settings.customTemplates) || {})
+            }
+          }
+        };
+      } catch (err) {
+        return makeDefaultState();
+      }
+    }
+
+    let state = loadState();
+    let ui = {
+      activeTab: 'loans',
+      search: '',
+      borrowerFilter: '',
+      statusFilter: 'active',
+      sortBy: 'date_asc',
+      includeSoonReminders: true,
+      settleType: 'interest',
+      syncing: false
+    };
+
+    function getAsOfDate() {
+      return state.settings.asOfDate || todayISO();
+    }
+
+    let syncTimer = null;
+    function saveState(skipCloud = false) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('Warning: Browser storage full — export a backup!', 'error');
+      }
+      if (!skipCloud && state.settings.autoSync && state.settings.syncUrl) {
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(() => pushToCloud(true), 900);
+      }
+    }
+
+    // =========================================================================
+    // 4. LOAN CALCULATIONS
+    // =========================================================================
+    function calcLoan(loan, asOf = getAsOfDate()) {
+      const principal = Number(loan.principal) || 0;
+      const roi = Number(loan.roi) || 0;
+      if (loan.status === 'closed') {
+        return {
+          ...loan,
+          principal,
+          roi,
+          monthlyInterest: 0,
+          monthsDue: 0,
+          interestDue: 0,
+          balance: 0,
+          nextCycleDate: '',
+          daysToNext: 999,
+          daysOverdue: 0,
+          calcStatus: 'closed'
+        };
+      }
+      const monthlyInterest = Math.round(principal * (roi / 100));
+      const monthsDue = completedMonths(loan.lastSettled, asOf);
+      const interestDue = monthlyInterest * monthsDue;
+      const balance = principal + interestDue;
+      const nextCycleDate = addMonthsClamped(loan.lastSettled, monthsDue + 1);
+      const daysToNext = daysBetween(asOf, nextCycleDate);
+      const oldestUnpaidDate = addMonthsClamped(loan.lastSettled, 1);
+      const daysOverdue = monthsDue > 0 ? Math.max(0, daysBetween(oldestUnpaidDate, asOf)) : 0;
+
+      let calcStatus = 'current';
+      if (monthsDue > 0) calcStatus = 'overdue';
+      else if (daysToNext <= 5) calcStatus = 'soon';
+
+      return {
+        ...loan,
+        principal,
+        roi,
+        monthlyInterest,
+        monthsDue,
+        interestDue,
+        balance,
+        nextCycleDate,
+        daysToNext,
+        daysOverdue,
+        calcStatus
+      };
+    }
+
+    function getBorrowerPhone(name) {
+      const exactKey = normKey(name, false);
+      const baseKey = normKey(name, true);
+      if (state.borrowers[exactKey]?.phone) return state.borrowers[exactKey].phone;
+      if (state.borrowers[baseKey]?.phone) return state.borrowers[baseKey].phone;
+      // Fallback: check any borrower matching base key
+      for (const k of Object.keys(state.borrowers)) {
+        if (normKey(k, true) === baseKey && state.borrowers[k]?.phone) {
+          return state.borrowers[k].phone;
+        }
+      }
+      return '';
+    }
+
+    function setBorrowerPhone(name, phone) {
+      const key = normKey(name, false);
+      state.borrowers[key] = { name: name.trim().toUpperCase(), phone: String(phone || '').trim() };
+      // Also mirror if merged mode is on or same person has base entry
+      if (state.settings.mergeParenNames) {
+        const base = normKey(name, true);
+        Object.keys(state.borrowers).forEach(k => {
+          if (normKey(k, true) === base) state.borrowers[k].phone = String(phone || '').trim();
+        });
+      }
+    }
+
+    function suggestLoanId(name) {
+      const clean = normKey(name, true);
+      if (!clean) return 'LN-L01';
+      const parts = clean.split(/\s+/).filter(Boolean);
+      const prefix = parts.length >= 2
+        ? (parts[0][0] + parts[parts.length - 1][0])
+        : clean.slice(0, 2);
+      const re = new RegExp(`^${prefix}-L(\\d+)$`, 'i');
+      let maxNum = 0;
+      state.loans.forEach(l => {
+        const m = String(l.loanId || '').match(re);
+        if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
+      });
+      return `${prefix}-L${String(maxNum + 1).padStart(2, '0')}`;
+    }
+
+    // =========================================================================
+    // 5. REMINDER MESSAGE BUILDER
+    // =========================================================================
+    function buildReminderMessage({ name, loans }) {
+      const lang = state.settings.reminderLang || 'hinglish';
+      const tmpl = (state.settings.customTemplates && state.settings.customTemplates[lang]) || DEFAULT_TEMPLATES[lang];
+      const asOf = formatDisplayDate(getAsOfDate());
+      const totPrincipal = loans.reduce((s, l) => s + l.principal, 0);
+      const totInterest = loans.reduce((s, l) => s + l.interestDue, 0);
+      const totBalance = loans.reduce((s, l) => s + l.balance, 0);
+      const loanLines = loans.map(l => {
+        if (l.monthsDue > 0) {
+          return `  - ${l.loanId}: ${formatINR(l.principal)} (${l.roi}%/mo) | Int Due: ${formatINR(l.interestDue)} (${l.monthsDue} mo)`;
+        }
+        return `  - ${l.loanId}: ${formatINR(l.principal)} (${l.roi}%/mo) | Next cycle: ${formatDisplayDate(l.nextCycleDate)}`;
+      }).join('\n');
+      const upi = (state.settings.upiId || '').trim();
+      const upiLine = upi
+        ? (lang === 'hindi' ? `\nUPI ID: ${upi}` : `\nUPI ID: ${upi}`)
+        : '';
+      const sender = (state.settings.businessName || '').trim();
+
+      return tmpl
+        .replace(/\{name\}/g, name)
+        .replace(/\{date\}/g, asOf)
+        .replace(/\{loan_list\}/g, loanLines)
+        .replace(/\{principal\}/g, formatINR(totPrincipal))
+        .replace(/\{interest_due\}/g, formatINR(totInterest))
+        .replace(/\{total_due\}/g, formatINR(totBalance))
+        .replace(/\{upi_line\}/g, upiLine)
+        .replace(/\{sender\}/g, sender)
+        .trim();
+    }
+
+    function openWhatsApp(phone, message) {
+      const num = cleanPhoneForWA(phone);
+      const url = num
+        ? `https://wa.me/${num}?text=${encodeURIComponent(message)}`
+        : `https://wa.me/?text=${encodeURIComponent(message)}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    function openSMS(phone, message) {
+      const num = cleanPhoneForWA(phone).replace(/^91(?=\d{10}$)/, '');
+      const url = num
+        ? `sms:${num}?body=${encodeURIComponent(message)}`
+        : `sms:?body=${encodeURIComponent(message)}`;
+      window.open(url, '_self');
+    }
+
+    async function copyText(text, label = 'Copied to clipboard') {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(label);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(label);
+      }
+    }
+
+    // =========================================================================
+    // 6. TOAST NOTIFICATIONS
+    // =========================================================================
+    function showToast(msg) {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'toast-item';
+      el.innerHTML = `<span>${escapeHtml(msg)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, 2600);
+    }
+
+    // =========================================================================
+    // 7. RENDERING
+    // =========================================================================
+    function getAllComputedLoans() {
+      return state.loans.map(l => calcLoan(l));
+    }
+
+    function renderAll() {
+      const all = getAllComputedLoans();
+      renderHeaderAndKPIs(all);
+      renderLoansTab(all);
+      renderBorrowersTab(all);
+      renderRemindersTab(all);
+      renderSyncTab();
+      updateTabVisibility();
+    }
+
+    function renderHeaderAndKPIs(all) {
+      const asOf = getAsOfDate();
+      const isCustom = asOf !== todayISO();
+      document.getElementById('business-title').textContent = state.settings.businessName || 'Lending Business';
+      document.getElementById('header-as-of').textContent = formatDisplayDate(asOf);
+      document.getElementById('asof-reset-wrap').classList.toggle('hidden', !isCustom);
+
+      const active = all.filter(l => l.status !== 'closed');
+      const totPrincipal = active.reduce((s, l) => s + l.principal, 0);
+      const totInterest = active.reduce((s, l) => s + l.interestDue, 0);
+      const totBalance = active.reduce((s, l) => s + l.balance, 0);
+      const totMonthly = active.reduce((s, l) => s + l.monthlyInterest, 0);
+      const overdue = active.filter(l => l.calcStatus === 'overdue');
+      const soon = active.filter(l => l.calcStatus === 'soon');
+      const weightedRoi = totPrincipal > 0 ? (totMonthly / totPrincipal) * 100 : 0;
+      const simpleRoi = active.length > 0 ? active.reduce((s, l) => s + l.roi, 0) / active.length : 0;
+
+      document.getElementById('kpi-principal').textContent = formatINR(totPrincipal);
+      document.getElementById('kpi-count').textContent = `${active.length} active loan${active.length === 1 ? '' : 's'}`;
+      document.getElementById('kpi-interest').textContent = formatINR(totInterest);
+      document.getElementById('kpi-monthly').textContent = `${formatINR(totMonthly)} / month`;
+      document.getElementById('kpi-balance').textContent = formatINR(totBalance);
+      document.getElementById('kpi-roi').textContent = `Weighted ${weightedRoi.toFixed(1)}% • Avg ${simpleRoi.toFixed(1)}%`;
+      document.getElementById('kpi-overdue').textContent = `${overdue.length} overdue` + (soon.length ? ` · ${soon.length} soon` : '');
+
+      // Tab badges
+      const borrowerSet = new Set(active.map(l => normKey(l.name, state.settings.mergeParenNames)));
+      document.getElementById('badge-tab-loans').textContent = active.length;
+      document.getElementById('badge-tab-borrowers').textContent = borrowerSet.size;
+      document.getElementById('badge-tab-reminders').textContent = overdue.length + soon.length;
+
+      // Insight footer
+      document.getElementById('insight-wroi').textContent = `${weightedRoi.toFixed(1)}%`;
+      document.getElementById('insight-sroi').textContent = `${simpleRoi.toFixed(1)}%`;
+      document.getElementById('ledger-insight-text').textContent =
+        `${active.length} active · ${all.length - active.length} closed · Earning ${formatINR(totMonthly)}/mo on ${formatINR(totPrincipal)} deployed`;
+
+      // Sync badge in header
+      const pill = document.getElementById('sync-status-pill');
+      const syncBtn = document.getElementById('btn-sync-now');
+      if (state.settings.syncUrl) {
+        syncBtn.classList.remove('hidden');
+        syncBtn.classList.add('flex');
+        pill.className = ui.syncing
+          ? 'badge-warning text-xs px-2 py-0.5 rounded-full font-medium cursor-pointer'
+          : 'badge-success text-xs px-2 py-0.5 rounded-full font-medium cursor-pointer';
+        pill.textContent = ui.syncing ? 'Syncing...' : 'Cloud Synced';
+      } else {
+        syncBtn.classList.add('hidden');
+        syncBtn.classList.remove('flex');
+        pill.className = 'badge-muted text-xs px-2 py-0.5 rounded-full font-medium cursor-pointer';
+        pill.textContent = 'Local Only';
+      }
+    }
+
+    function statusBadgeHtml(l) {
+      if (l.calcStatus === 'closed') return `<span class="badge-muted text-xs px-2 py-0.5 rounded-full font-medium whitespace-nowrap">Closed</span>`;
+      if (l.calcStatus === 'overdue') {
+        const sub = l.daysToNext === 0 ? ' · Today!' : l.daysToNext <= 3 ? ` · +1 in ${l.daysToNext}d` : '';
+        return `<span class="badge-error text-xs px-2 py-0.5 rounded-full font-medium whitespace-nowrap">${l.monthsDue} mo due${sub}</span>`;
+      }
+      if (l.calcStatus === 'soon') {
+        const label = l.daysToNext === 0 ? 'Due today' : `Due in ${l.daysToNext}d`;
+        return `<span class="badge-warning text-xs px-2 py-0.5 rounded-full font-medium whitespace-nowrap">${label}</span>`;
+      }
+      return `<span class="badge-success text-xs px-2 py-0.5 rounded-full font-medium whitespace-nowrap">Up to date</span>`;
+    }
+
+    function renderLoansTab(all) {
+      // Populate borrower filter dropdown
+      const select = document.getElementById('loan-borrower-filter');
+      const prevVal = ui.borrowerFilter;
+      const namesMap = new Map();
+      all.forEach(l => {
+        const k = normKey(l.name, state.settings.mergeParenNames);
+        if (!namesMap.has(k)) namesMap.set(k, state.settings.mergeParenNames ? l.name.replace(/\s*\([^)]*\)\s*/g, '').trim() : l.name);
+      });
+      select.innerHTML = `<option value="">All borrowers</option>` +
+        Array.from(namesMap.entries())
+          .sort((a, b) => a[1].localeCompare(b[1]))
+          .map(([k, label]) => `<option value="${escapeHtml(k)}" ${k === prevVal ? 'selected' : ''}>${escapeHtml(label)}</option>`)
+          .join('');
+
+      // Also populate datalist in Add/Edit modal
+      document.getElementById('borrower-datalist').innerHTML = Array.from(new Set(all.map(l => l.name)))
+        .sort()
+        .map(n => `<option value="${escapeHtml(n)}"></option>`)
+        .join('');
+
+      // Update status chips styling
+      document.querySelectorAll('.status-chip').forEach(btn => {
+        const st = btn.dataset.status;
+        if (st === ui.statusFilter) {
+          btn.className = 'status-chip px-3 py-1 rounded-full text-xs font-semibold cursor-pointer whitespace-nowrap bg-[var(--primary)] text-[var(--primary-foreground)]';
+        } else {
+          btn.className = 'status-chip px-3 py-1 rounded-full text-xs font-medium cursor-pointer whitespace-nowrap btn-ghost';
+        }
+      });
+
+      // Filter
+      const q = ui.search.trim().toLowerCase();
+      let filtered = all.filter(l => {
+        if (ui.statusFilter === 'active' && l.status === 'closed') return false;
+        if (ui.statusFilter === 'overdue' && l.calcStatus !== 'overdue') return false;
+        if (ui.statusFilter === 'soon' && l.calcStatus !== 'soon') return false;
+        if (ui.statusFilter === 'current' && l.calcStatus !== 'current') return false;
+        if (ui.statusFilter === 'closed' && l.status !== 'closed') return false;
+        if (ui.borrowerFilter && normKey(l.name, state.settings.mergeParenNames) !== ui.borrowerFilter) return false;
+        if (q) {
+          const phone = getBorrowerPhone(l.name).toLowerCase();
+          return l.name.toLowerCase().includes(q) || l.loanId.toLowerCase().includes(q) || phone.includes(q) || (l.notes || '').toLowerCase().includes(q);
+        }
+        return true;
+      });
+
+      // Sort
+      filtered.sort((a, b) => {
+        switch (ui.sortBy) {
+          case 'date_desc': return b.date.localeCompare(a.date);
+          case 'due_desc': return b.interestDue - a.interestDue || b.balance - a.balance;
+          case 'principal_desc': return b.principal - a.principal;
+          case 'roi_desc': return b.roi - a.roi;
+          default: return a.date.localeCompare(b.date) || a.loanId.localeCompare(b.loanId);
+        }
+      });
+
+      const tbody = document.getElementById('loans-table-body');
+      const tfoot = document.getElementById('loans-table-foot');
+      const cards = document.getElementById('loans-cards-list');
+      const empty = document.getElementById('loans-empty');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        tfoot.innerHTML = '';
+        cards.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      // Desktop rows
+      tbody.innerHTML = filtered.map(l => {
+        const rowCls = l.calcStatus === 'overdue' ? 'row-overdue' : 'row-normal';
+        return `
+          <tr class="${rowCls} transition-colors">
+            <td class="py-2.5 px-3 whitespace-nowrap text-xs text-[var(--muted-foreground)] tabular-nums">${formatDisplayDate(l.date)}</td>
+            <td class="py-2.5 px-3 font-medium">
+              <div class="leading-tight">${escapeHtml(l.name)}</div>
+              ${l.notes ? `<div class="text-xs text-[var(--muted-foreground)] font-normal truncate max-w-[160px]" title="${escapeHtml(l.notes)}">${escapeHtml(l.notes)}</div>` : ''}
+            </td>
+            <td class="py-2.5 px-3 font-mono text-xs whitespace-nowrap">${escapeHtml(l.loanId)}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums whitespace-nowrap">${formatINR(l.principal)}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums whitespace-nowrap">${l.roi}%</td>
+            <td class="py-2.5 px-3 text-right tabular-nums font-semibold whitespace-nowrap ${l.interestDue > 0 ? 'text-[var(--error)]' : 'text-[var(--success)]'}">${formatINR(l.interestDue)}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums font-bold whitespace-nowrap">${formatINR(l.balance)}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap text-xs tabular-nums">${formatDisplayDate(l.lastSettled)}</td>
+            <td class="py-2.5 px-3">${statusBadgeHtml(l)}</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1">
+                ${l.status !== 'closed' ? `
+                  <button data-action="settle" data-id="${escapeHtml(l.id)}" class="badge-success px-2 py-1 rounded-md text-xs font-semibold cursor-pointer hover:opacity-85" title="Settle interest / payment">Settle</button>
+                  <button data-action="remind-loan" data-id="${escapeHtml(l.id)}" class="badge-primary px-2 py-1 rounded-md text-xs font-semibold cursor-pointer hover:opacity-85" title="Send WhatsApp reminder">Remind</button>
+                ` : ''}
+                <button data-action="edit" data-id="${escapeHtml(l.id)}" class="btn-ghost px-2 py-1 rounded-md text-xs cursor-pointer" title="Edit loan">Edit</button>
+              </div>
+            </td>
+          </tr>`;
+      }).join('');
+
+      // Desktop totals footer
+      const sumP = filtered.reduce((s, l) => s + l.principal, 0);
+      const sumI = filtered.reduce((s, l) => s + l.interestDue, 0);
+      const sumB = filtered.reduce((s, l) => s + l.balance, 0);
+      const avgR = filtered.length ? filtered.reduce((s, l) => s + l.roi, 0) / filtered.length : 0;
+      tfoot.innerHTML = `
+        <tr class="text-xs">
+          <td class="py-2.5 px-3">TOTAL</td>
+          <td class="py-2.5 px-3">${filtered.length} loan${filtered.length === 1 ? '' : 's'}</td>
+          <td class="py-2.5 px-3"></td>
+          <td class="py-2.5 px-3 text-right tabular-nums">${formatINR(sumP)}</td>
+          <td class="py-2.5 px-3 text-right tabular-nums">${avgR.toFixed(1)}% avg</td>
+          <td class="py-2.5 px-3 text-right tabular-nums text-[var(--error)]">${formatINR(sumI)}</td>
+          <td class="py-2.5 px-3 text-right tabular-nums text-[var(--primary)]">${formatINR(sumB)}</td>
+          <td colspan="3" class="py-2.5 px-3"></td>
+        </tr>`;
+
+      // Mobile cards
+      cards.innerHTML = filtered.map(l => `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2.5 ${l.calcStatus === 'overdue' ? 'row-overdue' : ''}">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-bold text-sm truncate">${escapeHtml(l.name)}</span>
+                <span class="font-mono text-xs text-[var(--muted-foreground)]">${escapeHtml(l.loanId)}</span>
+              </div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5 tabular-nums">
+                Given ${formatDisplayDate(l.date)} • Settled ${formatDisplayDate(l.lastSettled)}
+              </div>
+            </div>
+            ${statusBadgeHtml(l)}
+          </div>
+          <div class="grid grid-cols-3 gap-2 pt-2 border-t border-[var(--border)] text-center">
+            <div>
+              <div class="text-xs text-[var(--muted-foreground)]">Principal</div>
+              <div class="text-sm font-semibold tabular-nums">${formatINR(l.principal)}</div>
+              <div class="text-xs text-[var(--muted-foreground)] tabular-nums">${l.roi}%/mo</div>
+            </div>
+            <div>
+              <div class="text-xs text-[var(--muted-foreground)]">Int. Due</div>
+              <div class="text-sm font-bold tabular-nums ${l.interestDue > 0 ? 'text-[var(--error)]' : 'text-[var(--success)]'}">${formatINR(l.interestDue)}</div>
+              <div class="text-xs text-[var(--muted-foreground)] tabular-nums">${formatINR(l.monthlyInterest)}/mo</div>
+            </div>
+            <div>
+              <div class="text-xs text-[var(--muted-foreground)]">Balance</div>
+              <div class="text-sm font-bold tabular-nums text-[var(--primary)]">${formatINR(l.balance)}</div>
+              <div class="text-xs text-[var(--muted-foreground)] tabular-nums">${l.monthsDue} mo</div>
+            </div>
+          </div>
+          ${l.notes ? `<div class="text-xs text-[var(--muted-foreground)] italic">"${escapeHtml(l.notes)}"</div>` : ''}
+          <div class="flex items-center gap-2 pt-1">
+            ${l.status !== 'closed' ? `
+              <button data-action="settle" data-id="${escapeHtml(l.id)}" class="flex-1 btn-success py-2 rounded-lg text-xs font-semibold cursor-pointer">Settle</button>
+              <button data-action="remind-loan" data-id="${escapeHtml(l.id)}" class="flex-1 btn-primary py-2 rounded-lg text-xs font-semibold cursor-pointer">WhatsApp</button>
+            ` : ''}
+            <button data-action="edit" data-id="${escapeHtml(l.id)}" class="btn-ghost px-3.5 py-2 rounded-lg text-xs font-medium cursor-pointer">Edit</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function getBorrowerGroups(all, activeOnly = true) {
+      const merge = state.settings.mergeParenNames;
+      const map = new Map();
+      all.forEach(l => {
+        if (activeOnly && l.status === 'closed') return;
+        const key = normKey(l.name, merge);
+        const display = merge ? l.name.replace(/\s*\([^)]*\)\s*/g, '').trim() : l.name;
+        if (!map.has(key)) {
+          map.set(key, {
+            key,
+            name: display,
+            loans: [],
+            principal: 0,
+            interestDue: 0,
+            balance: 0,
+            monthly: 0,
+            overdueCount: 0,
+            soonCount: 0,
+            phone: getBorrowerPhone(display)
+          });
+        }
+        const g = map.get(key);
+        g.loans.push(l);
+        if (l.status !== 'closed') {
+          g.principal += l.principal;
+          g.interestDue += l.interestDue;
+          g.balance += l.balance;
+          g.monthly += l.monthlyInterest;
+          if (l.calcStatus === 'overdue') g.overdueCount++;
+          if (l.calcStatus === 'soon') g.soonCount++;
+        }
+        if (!g.phone) g.phone = getBorrowerPhone(l.name);
+      });
+      return Array.from(map.values()).sort((a, b) => b.balance - a.balance);
+    }
+
+    function renderBorrowersTab(all) {
+      document.getElementById('toggle-merge-paren').checked = !!state.settings.mergeParenNames;
+      const groups = getBorrowerGroups(all, true);
+      const container = document.getElementById('borrowers-list');
+
+      if (groups.length === 0) {
+        container.innerHTML = `<div class="col-span-full bg-[var(--card)] border border-[var(--border)] rounded-xl p-8 text-center text-sm text-[var(--muted-foreground)]">No active borrowers yet.</div>`;
+        return;
+      }
+
+      container.innerHTML = groups.map(g => {
+        const msg = buildReminderMessage({ name: g.name, loans: g.loans.filter(l => l.monthsDue > 0 || l.calcStatus === 'soon').length ? g.loans.filter(l => l.monthsDue > 0 || l.calcStatus === 'soon') : g.loans });
+        const phoneEsc = escapeHtml(g.phone || '');
+        return `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <h3 class="font-bold text-base truncate">${escapeHtml(g.name)}</h3>
+                <div class="text-xs text-[var(--muted-foreground)] mt-0.5 tabular-nums">
+                  ${g.loans.length} active loan${g.loans.length === 1 ? '' : 's'}
+                  ${g.overdueCount ? ` · <span class="text-[var(--error)] font-medium">${g.overdueCount} overdue</span>` : ` · <span class="text-[var(--success)] font-medium">All current</span>`}
+                </div>
+              </div>
+              <button data-action="view-borrower-loans" data-bkey="${escapeHtml(g.key)}" class="btn-ghost px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer shrink-0">View loans</button>
+            </div>
+            <div class="grid grid-cols-3 gap-2 bg-[var(--content)] border border-[var(--border)] rounded-lg p-2.5 text-center">
+              <div>
+                <div class="text-xs text-[var(--muted-foreground)]">Principal</div>
+                <div class="text-sm font-bold tabular-nums">${formatINR(g.principal)}</div>
+              </div>
+              <div>
+                <div class="text-xs text-[var(--muted-foreground)]">Int. Due</div>
+                <div class="text-sm font-bold tabular-nums ${g.interestDue > 0 ? 'text-[var(--error)]' : 'text-[var(--success)]'}">${formatINR(g.interestDue)}</div>
+              </div>
+              <div>
+                <div class="text-xs text-[var(--muted-foreground)]">Total Due</div>
+                <div class="text-sm font-bold tabular-nums text-[var(--primary)]">${formatINR(g.balance)}</div>
+              </div>
+            </div>
+            <div class="text-xs text-[var(--muted-foreground)] tabular-nums">
+              Monthly earning: <strong class="text-[var(--foreground)]">${formatINR(g.monthly)} / month</strong>
+            </div>
+            <div class="flex items-center gap-2">
+              <input type="tel" data-action="save-borrower-phone" data-bname="${escapeHtml(g.name)}" value="${phoneEsc}" placeholder="Add phone (e.g. 9876543210)" class="input-base text-xs py-1.5 flex-1 tabular-nums" />
+              ${g.phone ? `<a href="tel:${encodeURIComponent(g.phone)}" class="btn-ghost px-2.5 py-1.5 rounded-lg text-xs font-medium shrink-0">Call</a>` : ''}
+            </div>
+            <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-[var(--border)]">
+              <button data-action="wa-borrower" data-bkey="${escapeHtml(g.key)}" class="flex-1 btn-success py-2 rounded-lg text-xs font-semibold cursor-pointer">Send Combined WhatsApp</button>
+              <button data-action="copy-borrower" data-bkey="${escapeHtml(g.key)}" class="btn-ghost px-3 py-2 rounded-lg text-xs font-medium cursor-pointer">Copy Summary</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderRemindersTab(all) {
+      const lang = state.settings.reminderLang || 'hinglish';
+      const active = document.activeElement;
+      if (active?.id !== 'rem-lang') document.getElementById('rem-lang').value = lang;
+      if (active?.id !== 'rem-mode') document.getElementById('rem-mode').value = state.settings.reminderMode || 'borrower';
+      if (active?.id !== 'rem-upi') document.getElementById('rem-upi').value = state.settings.upiId || '';
+      if (active?.id !== 'rem-business') document.getElementById('rem-business').value = state.settings.businessName || '';
+      if (active?.id !== 'rem-template') document.getElementById('rem-template').value = state.settings.customTemplates[lang] || DEFAULT_TEMPLATES[lang];
+      document.getElementById('toggle-include-soon').checked = ui.includeSoonReminders;
+
+      const queue = document.getElementById('reminders-queue');
+      const eligible = all.filter(l => {
+        if (l.status === 'closed') return false;
+        if (l.calcStatus === 'overdue') return true;
+        if (ui.includeSoonReminders && l.calcStatus === 'soon') return true;
+        return false;
+      });
+
+      if (eligible.length === 0) {
+        queue.innerHTML = `<div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-8 text-center">
+          <div class="text-sm font-bold text-[var(--success)]">All caught up!</div>
+          <p class="text-xs text-[var(--muted-foreground)] mt-1">No overdue or upcoming payments right now.</p>
+        </div>`;
+        return;
+      }
+
+      if (state.settings.reminderMode === 'borrower') {
+        const groups = getBorrowerGroups(eligible, true).sort((a, b) => b.interestDue - a.interestDue);
+        document.getElementById('rem-queue-title').textContent = `Reminder Queue (${groups.length} borrower${groups.length === 1 ? '' : 's'}, ${eligible.length} loans)`;
+        queue.innerHTML = groups.map(g => {
+          const msg = buildReminderMessage({ name: g.name, loans: g.loans });
+          const lastRem = g.loans.map(l => l.lastReminded).filter(Boolean).sort().pop() || '';
+          return `
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-bold text-sm">${escapeHtml(g.name)}</span>
+                    <span class="badge-error text-xs px-2 py-0.5 rounded-full font-semibold tabular-nums">${formatINR(g.interestDue)} int. due</span>
+                    <span class="badge-muted text-xs px-2 py-0.5 rounded-full tabular-nums">${g.loans.length} loan${g.loans.length === 1 ? '' : 's'}</span>
+                  </div>
+                  <div class="text-xs text-[var(--muted-foreground)] mt-0.5">
+                    Phone: ${g.phone ? `<strong class="text-[var(--foreground)] tabular-nums">${escapeHtml(g.phone)}</strong>` : '<span class="italic">Not saved (WhatsApp lets you pick contact)</span>'}
+                    ${lastRem ? ` • Last reminded: <strong class="text-[var(--foreground)]">${escapeHtml(lastRem)}</strong>` : ''}
+                  </div>
+                </div>
+                <div class="text-right">
+                  <div class="text-xs text-[var(--muted-foreground)]">Total Balance</div>
+                  <div class="text-base font-bold tabular-nums text-[var(--primary)]">${formatINR(g.balance)}</div>
+                </div>
+              </div>
+              <pre class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3 text-xs whitespace-pre-wrap font-sans leading-relaxed max-h-48 overflow-y-auto">${escapeHtml(msg)}</pre>
+              <div class="flex flex-wrap items-center gap-2">
+                <button data-action="rem-send-wa-group" data-bkey="${escapeHtml(g.key)}" class="btn-success px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer">Send on WhatsApp</button>
+                <button data-action="rem-send-sms-group" data-bkey="${escapeHtml(g.key)}" class="btn-primary px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer">Send SMS</button>
+                <button data-action="rem-copy-group" data-bkey="${escapeHtml(g.key)}" class="btn-ghost px-3 py-2 rounded-lg text-xs font-medium cursor-pointer">Copy Text</button>
+                <button data-action="rem-mark-group" data-bkey="${escapeHtml(g.key)}" class="btn-ghost px-3 py-2 rounded-lg text-xs font-medium cursor-pointer ml-auto">Mark Reminded</button>
+              </div>
+            </div>`;
+        }).join('');
+      } else {
+        const sorted = [...eligible].sort((a, b) => b.interestDue - a.interestDue || a.daysToNext - b.daysToNext);
+        document.getElementById('rem-queue-title').textContent = `Reminder Queue (${sorted.length} individual loans)`;
+        queue.innerHTML = sorted.map(l => {
+          const msg = buildReminderMessage({ name: l.name, loans: [l] });
+          const phone = getBorrowerPhone(l.name);
+          return `
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-bold text-sm">${escapeHtml(l.name)}</span>
+                  <span class="font-mono text-xs text-[var(--muted-foreground)]">${escapeHtml(l.loanId)}</span>
+                  ${statusBadgeHtml(l)}
+                </div>
+                <span class="text-sm font-bold tabular-nums text-[var(--error)]">${formatINR(l.interestDue)} due</span>
+              </div>
+              <pre class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-2.5 text-xs whitespace-pre-wrap font-sans leading-relaxed">${escapeHtml(msg)}</pre>
+              <div class="flex flex-wrap items-center gap-2">
+                <button data-action="rem-send-wa-loan" data-id="${escapeHtml(l.id)}" class="btn-success px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">WhatsApp</button>
+                <button data-action="rem-send-sms-loan" data-id="${escapeHtml(l.id)}" class="btn-primary px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">SMS</button>
+                <button data-action="rem-copy-loan" data-id="${escapeHtml(l.id)}" class="btn-ghost px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">Copy</button>
+                <span class="text-xs text-[var(--muted-foreground)] ml-auto">${l.lastReminded ? `Reminded: ${escapeHtml(l.lastReminded)}` : (phone ? escapeHtml(phone) : '')}</span>
+              </div>
+            </div>`;
+        }).join('');
+      }
+    }
+
+    function renderSyncTab() {
+      document.getElementById('sync-url-input').value = state.settings.syncUrl || '';
+      document.getElementById('toggle-auto-sync').checked = !!state.settings.autoSync;
+      document.getElementById('gas-code-preview').textContent = GOOGLE_APPS_SCRIPT_CODE;
+
+      const badge = document.getElementById('sync-card-badge');
+      if (state.settings.syncUrl) {
+        badge.className = 'badge-success text-xs px-2 py-0.5 rounded-full font-medium';
+        badge.textContent = 'Connected';
+      } else {
+        badge.className = 'badge-muted text-xs px-2 py-0.5 rounded-full font-medium';
+        badge.textContent = 'Not Connected';
+      }
+      document.getElementById('sync-last-time').textContent = state.settings.lastSynced
+        ? `Last synced: ${state.settings.lastSynced}`
+        : '';
+
+      // Payment History
+      const totalCollected = state.history
+        .filter(h => h.type === 'interest' || h.type === 'principal' || h.type === 'closure')
+        .reduce((s, h) => s + (Number(h.amount) || 0), 0);
+      document.getElementById('history-summary-pill').textContent = `Collected: ${formatINR(totalCollected)}`;
+
+      const list = document.getElementById('history-list');
+      if (state.history.length === 0) {
+        list.innerHTML = `<div class="p-6 text-center text-xs text-[var(--muted-foreground)]">No settlements or payment updates recorded yet. Click "Settle" on any loan to log your first payment.</div>`;
+        return;
+      }
+      const typeLabel = {
+        interest: { txt: 'Interest', cls: 'badge-success' },
+        principal: { txt: 'Principal', cls: 'badge-primary' },
+        closure: { txt: 'Closed', cls: 'badge-warning' },
+        new_loan: { txt: 'New Loan', cls: 'badge-muted' },
+        reopen: { txt: 'Reopened', cls: 'badge-muted' }
+      };
+      list.innerHTML = state.history.slice(0, 100).map(h => {
+        const meta = typeLabel[h.type] || { txt: h.type, cls: 'badge-muted' };
+        return `
+          <div class="px-4 py-2.5 flex items-center justify-between gap-3 text-xs hover:bg-[var(--content)]">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="${meta.cls} px-2 py-0.5 rounded-full font-semibold">${meta.txt}</span>
+                <span class="font-semibold">${escapeHtml(h.name)}</span>
+                <span class="font-mono text-[var(--muted-foreground)]">${escapeHtml(h.loanId)}</span>
+              </div>
+              <div class="text-[var(--muted-foreground)] mt-0.5">
+                ${escapeHtml(h.timestamp)}${h.months ? ` • ${h.months} mo` : ''}${h.note ? ` • ${escapeHtml(h.note)}` : ''}
+              </div>
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0">
+              <strong class="tabular-nums text-sm ${h.type === 'new_loan' ? 'text-[var(--foreground)]' : 'text-[var(--success)]'}">${formatINR(h.amount)}</strong>
+              <button data-action="del-history" data-hid="${escapeHtml(h.id)}" class="text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer" title="Remove log entry">✕</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function updateTabVisibility() {
+      ['loans', 'borrowers', 'reminders', 'sync'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', ui.activeTab !== t);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        btn.className = (ui.activeTab === t ? 'tab-active' : 'tab-inactive') +
+          ' px-3.5 py-2.5 text-sm whitespace-nowrap cursor-pointer flex items-center gap-1.5';
+      });
+    }
+
+    function switchTab(tab) {
+      ui.activeTab = tab;
+      updateTabVisibility();
+      if (tab === 'reminders') renderRemindersTab(getAllComputedLoans());
+      if (tab === 'borrowers') renderBorrowersTab(getAllComputedLoans());
+      if (tab === 'sync') renderSyncTab();
+    }
+
+    // =========================================================================
+    // 8. MODALS: ADD/EDIT LOAN & SETTLE PAYMENT
+    // =========================================================================
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function openAddLoanModal() {
+      document.getElementById('modal-loan-title').textContent = 'Add New Loan';
+      document.getElementById('loan-edit-id').value = '';
+      document.getElementById('loan-name').value = '';
+      document.getElementById('loan-code').value = '';
+      document.getElementById('loan-principal').value = '';
+      document.getElementById('loan-roi').value = '10';
+      const t = todayISO();
+      document.getElementById('loan-date').value = t;
+      document.getElementById('loan-last-settled').value = t;
+      document.getElementById('loan-phone').value = '';
+      document.getElementById('loan-notes').value = '';
+      document.getElementById('btn-delete-loan').classList.add('hidden');
+      document.getElementById('btn-toggle-close-loan').classList.add('hidden');
+      updateMonthlyPreview();
+      openModal('modal-loan');
+      setTimeout(() => document.getElementById('loan-name').focus(), 60);
+    }
+
+    function openEditLoanModal(id) {
+      const loan = state.loans.find(l => l.id === id);
+      if (!loan) return;
+      document.getElementById('modal-loan-title').textContent = `Edit Loan (${loan.loanId})`;
+      document.getElementById('loan-edit-id').value = loan.id;
+      document.getElementById('loan-name').value = loan.name;
+      document.getElementById('loan-code').value = loan.loanId;
+      document.getElementById('loan-principal').value = loan.principal;
+      document.getElementById('loan-roi').value = loan.roi;
+      document.getElementById('loan-date').value = loan.date;
+      document.getElementById('loan-last-settled').value = loan.lastSettled;
+      document.getElementById('loan-phone').value = getBorrowerPhone(loan.name);
+      document.getElementById('loan-notes').value = loan.notes || '';
+      document.getElementById('btn-delete-loan').classList.remove('hidden');
+      const closeBtn = document.getElementById('btn-toggle-close-loan');
+      closeBtn.classList.remove('hidden');
+      closeBtn.textContent = loan.status === 'closed' ? 'Reopen Loan' : 'Mark Closed';
+      updateMonthlyPreview();
+      openModal('modal-loan');
+    }
+
+    function updateMonthlyPreview() {
+      const p = Number(document.getElementById('loan-principal').value) || 0;
+      const r = Number(document.getElementById('loan-roi').value) || 0;
+      document.getElementById('loan-monthly-preview').textContent = `${formatINR(Math.round(p * r / 100))} / month`;
+    }
+
+    function openSettleModal(id) {
+      const raw = state.loans.find(l => l.id === id);
+      if (!raw) return;
+      const loan = calcLoan(raw);
+      document.getElementById('settle-loan-id').value = loan.id;
+      document.getElementById('settle-subtitle').textContent = `${loan.name} • ${loan.loanId} (${loan.roi}%/mo)`;
+      document.getElementById('settle-info-principal').textContent = formatINR(loan.principal);
+      document.getElementById('settle-info-interest').textContent = formatINR(loan.interestDue);
+      document.getElementById('settle-info-balance').textContent = formatINR(loan.balance);
+      document.getElementById('settle-months').value = Math.max(1, loan.monthsDue);
+      document.getElementById('settle-principal-amt').value = '';
+      document.getElementById('settle-principal-amt').max = loan.principal;
+      document.getElementById('settle-close-total').textContent = formatINR(loan.balance);
+      document.getElementById('settle-note').value = '';
+      setSettleType('interest');
+      updateSettlePreview();
+      openModal('modal-settle');
+    }
+
+    function setSettleType(type) {
+      ui.settleType = type;
+      document.querySelectorAll('.settle-type-btn').forEach(btn => {
+        const active = btn.dataset.settleType === type;
+        btn.className = 'settle-type-btn py-1.5 rounded-md text-xs font-semibold cursor-pointer ' +
+          (active ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm border border-[var(--border)]' : 'text-[var(--muted-foreground)]');
+      });
+      document.getElementById('settle-interest-fields').classList.toggle('hidden', type !== 'interest');
+      document.getElementById('settle-principal-fields').classList.toggle('hidden', type !== 'principal');
+      document.getElementById('settle-close-fields').classList.toggle('hidden', type !== 'close');
+      const confirmBtn = document.getElementById('btn-confirm-settle');
+      confirmBtn.textContent = type === 'close' ? 'Close Loan & Log' : 'Confirm Settlement';
+    }
+
+    function updateSettlePreview() {
+      const id = document.getElementById('settle-loan-id').value;
+      const raw = state.loans.find(l => l.id === id);
+      if (!raw) return;
+      const loan = calcLoan(raw);
+      const months = Math.max(1, parseInt(document.getElementById('settle-months').value, 10) || 1);
+      const newDate = addMonthsClamped(loan.lastSettled, months);
+      document.getElementById('settle-new-date').textContent = formatDisplayDate(newDate);
+      document.getElementById('settle-int-amount').textContent = formatINR(loan.monthlyInterest * months);
+
+      const pAmt = Number(document.getElementById('settle-principal-amt').value) || 0;
+      document.getElementById('settle-rem-principal').textContent = formatINR(Math.max(0, loan.principal - pAmt));
+    }
+
+    function addHistoryEntry(entry) {
+      const now = new Date();
+      const ts = `${formatDisplayDate(todayISO())} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+      state.history.unshift({ id: uid('h'), timestamp: ts, ...entry });
+    }
+
+    // =========================================================================
+    // 9. CSV / JSON IMPORT & EXPORT
+    // =========================================================================
+    function csvEscape(v) {
+      const s = String(v ?? '');
+      return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    }
+
+    function downloadFile(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportLoansCSV() {
+      const all = getAllComputedLoans();
+      const header = ['DATE','NAME','LOAN ID','PRINCIPLE','ROI (MONTHLY)','INTEREST DUE','BALANCE','LAST SETTLED','STATUS','PHONE','NOTES'];
+      const rows = all.map(l => [
+        formatDisplayDate(l.date),
+        l.name,
+        l.loanId,
+        l.principal,
+        `${l.roi}%`,
+        l.interestDue,
+        l.balance,
+        formatDisplayDate(l.lastSettled),
+        l.status,
+        getBorrowerPhone(l.name),
+        l.notes || ''
+      ]);
+      const csv = '\uFEFF' + [header, ...rows].map(r => r.map(csvEscape).join(',')).join('\r\n');
+      downloadFile(csv, `Lending_Business_${todayISO()}.csv`, 'text/csv;charset=utf-8;');
+      showToast('Excel CSV downloaded!');
+    }
+
+    function exportHistoryCSV() {
+      const header = ['TIMESTAMP','LOAN ID','NAME','TYPE','AMOUNT','MONTHS','NOTE'];
+      const rows = state.history.map(h => [h.timestamp, h.loanId, h.name, h.type, h.amount, h.months || '', h.note || '']);
+      const csv = '\uFEFF' + [header, ...rows].map(r => r.map(csvEscape).join(',')).join('\r\n');
+      downloadFile(csv, `Lending_History_${todayISO()}.csv`, 'text/csv;charset=utf-8;');
+      showToast('History CSV downloaded!');
+    }
+
+    function parseFlexibleDate(str) {
+      const s = String(str || '').trim();
+      if (!s) return todayISO();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      // Handle 05-Feb-26 or 05-Feb-2026
+      const m = s.match(/^(\d{1,2})[-/\s]([A-Za-z]{3,})[-/\s](\d{2,4})$/);
+      if (m) {
+        const d = parseInt(m[1], 10);
+        const mi = MONTHS_SHORT.findIndex(x => x.toLowerCase() === m[2].slice(0, 3).toLowerCase()) + 1;
+        let y = parseInt(m[3], 10);
+        if (y < 100) y += 2000;
+        if (mi >= 1 && d >= 1 && d <= 31) return formatISO(y, mi, d);
+      }
+      // Handle DD/MM/YYYY
+      const m2 = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})$/);
+      if (m2) {
+        const d = parseInt(m2[1], 10);
+        const mo = parseInt(m2[2], 10);
+        let y = parseInt(m2[3], 10);
+        if (y < 100) y += 2000;
+        if (mo >= 1 && mo <= 12) return formatISO(y, mo, d);
+      }
+      return todayISO();
+    }
+
+    function parseCSVRows(text) {
+      const rows = [];
+      let row = [];
+      let cur = '';
+      let inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') { cur += '"'; i++; }
+          else if (ch === '"') { inQuotes = false; }
+          else cur += ch;
+        } else {
+          if (ch === '"') inQuotes = true;
+          else if (ch === ',') { row.push(cur); cur = ''; }
+          else if (ch === '\n' || ch === '\r') {
+            if (ch === '\r' && next === '\n') i++;
+            row.push(cur);
+            if (row.some(c => c.trim() !== '')) rows.push(row);
+            row = [];
+            cur = '';
+          } else cur += ch;
+        }
+      }
+      row.push(cur);
+      if (row.some(c => c.trim() !== '')) rows.push(row);
+      return rows;
+    }
+
+    function importLoansCSV(text) {
+      const rows = parseCSVRows(text.replace(/^\uFEFF/, ''));
+      if (rows.length < 2) { showToast('CSV appears empty'); return; }
+      // Find header row (handles optional title rows like "LENDING BUSINESS")
+      let hIdx = rows.findIndex(r => r.some(c => /LOAN\s*ID/i.test(c)) && r.some(c => /NAME/i.test(c)));
+      if (hIdx === -1) hIdx = 0;
+      const headers = rows[hIdx].map(h => h.trim().toUpperCase());
+      const col = (re) => headers.findIndex(h => re.test(h));
+      const iDate = col(/^DATE/);
+      const iName = col(/NAME/);
+      const iId = col(/LOAN\s*ID/);
+      const iPrin = col(/PRINCIP/);
+      const iRoi = col(/ROI|RATE|INTEREST\s*%/);
+      const iLast = col(/LAST\s*SETTLED|SETTLED/);
+      const iStatus = col(/STATUS/);
+      const iPhone = col(/PHONE|MOBILE/);
+      const iNotes = col(/NOTE/);
+      if (iName === -1 || iPrin === -1) {
+        showToast('Could not find NAME & PRINCIPLE columns in CSV');
+        return;
+      }
+      let added = 0, updated = 0;
+      for (let r = hIdx + 1; r < rows.length; r++) {
+        const cols = rows[r];
+        const name = (cols[iName] || '').trim();
+        if (!name || /^TOTAL$/i.test(name)) continue;
+        const loanId = iId !== -1 ? (cols[iId] || '').trim().toUpperCase() : suggestLoanId(name);
+        if (!loanId) continue;
+        const principal = parseFloat(String(cols[iPrin] || '0').replace(/[^0-9.]/g, '')) || 0;
+        if (principal <= 0) continue;
+        const roi = iRoi !== -1 ? parseFloat(String(cols[iRoi] || '10').replace(/[^0-9.]/g, '')) || 10 : 10;
+        const date = iDate !== -1 ? parseFlexibleDate(cols[iDate]) : todayISO();
+        const lastSettled = iLast !== -1 && cols[iLast] ? parseFlexibleDate(cols[iLast]) : date;
+        const statusRaw = iStatus !== -1 ? (cols[iStatus] || '').trim().toLowerCase() : 'active';
+        const status = statusRaw === 'closed' ? 'closed' : 'active';
+        const notes = iNotes !== -1 ? (cols[iNotes] || '').trim() : '';
+        const phone = iPhone !== -1 ? (cols[iPhone] || '').trim() : '';
+        if (phone) setBorrowerPhone(name, phone);
+
+        const existing = state.loans.find(l => l.loanId.toUpperCase() === loanId);
+        if (existing) {
+          Object.assign(existing, { name: name.toUpperCase(), principal, roi, date, lastSettled, status, notes });
+          updated++;
+        } else {
+          state.loans.push({ id: uid('ln'), loanId, name: name.toUpperCase(), principal, roi, date, lastSettled, status, notes, lastReminded: '' });
+          added++;
+        }
+      }
+      saveState();
+      renderAll();
+      showToast(`Imported: ${added} added, ${updated} updated`);
+    }
+
+    // =========================================================================
+    // 10. GOOGLE SHEETS CLOUD SYNC
+    // =========================================================================
+    async function pushToCloud(silent = false) {
+      const url = (state.settings.syncUrl || '').trim();
+      if (!url) { if (!silent) showToast('Paste your Google Apps Script URL first'); return; }
+      ui.syncing = true;
+      renderHeaderAndKPIs(getAllComputedLoans());
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'save', state })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Sync failed');
+        const now = new Date();
+        state.settings.lastSynced = `${formatDisplayDate(todayISO())} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+        saveState(true);
+        if (!silent) showToast('Synced to Google Sheet!');
+      } catch (err) {
+        if (!silent) showToast('Sync error: Check URL & "Anyone" deploy access');
+      } finally {
+        ui.syncing = false;
+        renderHeaderAndKPIs(getAllComputedLoans());
+        renderSyncTab();
+      }
+    }
+
+    async function pullFromCloud() {
+      const url = (state.settings.syncUrl || '').trim();
+      if (!url) { showToast('Paste your Google Apps Script URL first'); return; }
+      ui.syncing = true;
+      renderHeaderAndKPIs(getAllComputedLoans());
+      try {
+        const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}action=load&t=${Date.now()}`);
+        const data = await res.json();
+        if (data.empty) {
+          showToast('Sheet is empty — click "Push to Sheet" first');
+        } else if (data.state && Array.isArray(data.state.loans)) {
+          const keepUrl = state.settings.syncUrl;
+          const keepAuto = state.settings.autoSync;
+          state = data.state;
+          state.settings.syncUrl = keepUrl;
+          state.settings.autoSync = keepAuto;
+          const now = new Date();
+          state.settings.lastSynced = `${formatDisplayDate(todayISO())} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+          saveState(true);
+          renderAll();
+          showToast(`Loaded ${state.loans.length} loans from Google Sheet!`);
+        } else {
+          throw new Error('Unexpected response');
+        }
+      } catch (err) {
+        showToast('Could not pull: Check Web App URL & CORS access');
+      } finally {
+        ui.syncing = false;
+        renderAll();
+      }
+    }
+
+    // =========================================================================
+    // 11. EVENT LISTENERS
+    // =========================================================================
+    // Tabs
+    document.querySelectorAll('[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    document.getElementById('btn-jump-reminders').addEventListener('click', () => switchTab('reminders'));
+    document.getElementById('sync-status-pill').addEventListener('click', () => switchTab('sync'));
+    document.getElementById('btn-sync-now').addEventListener('click', () => pushToCloud(false));
+    document.getElementById('btn-export-quick').addEventListener('click', exportLoansCSV);
+    document.getElementById('btn-add-loan').addEventListener('click', openAddLoanModal);
+
+    // As-of Date Picker
+    document.getElementById('btn-change-asof').addEventListener('click', () => {
+      document.getElementById('input-asof-date').value = getAsOfDate();
+      openModal('modal-asof');
+    });
+    document.getElementById('btn-asof-today').addEventListener('click', () => {
+      state.settings.asOfDate = '';
+      saveState();
+      closeModal('modal-asof');
+      renderAll();
+      showToast('Using today\'s date');
+    });
+    document.getElementById('btn-asof-apply').addEventListener('click', () => {
+      const val = document.getElementById('input-asof-date').value;
+      state.settings.asOfDate = val || '';
+      saveState();
+      closeModal('modal-asof');
+      renderAll();
+      showToast(`Previewing interest as of ${formatDisplayDate(getAsOfDate())}`);
+    });
+    document.getElementById('btn-reset-asof').addEventListener('click', () => {
+      state.settings.asOfDate = '';
+      saveState();
+      renderAll();
+    });
+
+    // Loans filters
+    document.getElementById('loan-search').addEventListener('input', e => {
+      ui.search = e.target.value;
+      renderLoansTab(getAllComputedLoans());
+    });
+    document.getElementById('loan-borrower-filter').addEventListener('change', e => {
+      ui.borrowerFilter = e.target.value;
+      renderLoansTab(getAllComputedLoans());
+    });
+    document.getElementById('loan-sort').addEventListener('change', e => {
+      ui.sortBy = e.target.value;
+      renderLoansTab(getAllComputedLoans());
+    });
+    document.getElementById('status-chips').addEventListener('click', e => {
+      const btn = e.target.closest('.status-chip');
+      if (!btn) return;
+      ui.statusFilter = btn.dataset.status;
+      renderLoansTab(getAllComputedLoans());
+    });
+    document.getElementById('btn-clear-filters').addEventListener('click', () => {
+      ui.search = '';
+      ui.borrowerFilter = '';
+      ui.statusFilter = 'all';
+      document.getElementById('loan-search').value = '';
+      renderLoansTab(getAllComputedLoans());
+    });
+
+    // Close modals
+    document.querySelectorAll('[data-close-modal]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+    });
+    document.querySelectorAll('.modal-backdrop').forEach(el => {
+      el.addEventListener('click', e => { if (e.target === el) el.classList.add('hidden'); });
+    });
+
+    // Add/Edit loan form helpers
+    document.getElementById('loan-name').addEventListener('blur', e => {
+      const editId = document.getElementById('loan-edit-id').value;
+      if (!editId && e.target.value.trim()) {
+        if (!document.getElementById('loan-code').value.trim()) {
+          document.getElementById('loan-code').value = suggestLoanId(e.target.value);
+        }
+        const existingPhone = getBorrowerPhone(e.target.value);
+        if (existingPhone && !document.getElementById('loan-phone').value) {
+          document.getElementById('loan-phone').value = existingPhone;
+        }
+      }
+    });
+    document.getElementById('loan-principal').addEventListener('input', updateMonthlyPreview);
+    document.getElementById('loan-roi').addEventListener('input', updateMonthlyPreview);
+    document.getElementById('loan-date').addEventListener('change', e => {
+      if (!document.getElementById('loan-edit-id').value) {
+        document.getElementById('loan-last-settled').value = e.target.value;
+      }
+    });
+
+    document.getElementById('form-loan').addEventListener('submit', e => {
+      e.preventDefault();
+      const editId = document.getElementById('loan-edit-id').value;
+      const name = document.getElementById('loan-name').value.trim().toUpperCase();
+      const loanId = document.getElementById('loan-code').value.trim().toUpperCase();
+      const principal = Number(document.getElementById('loan-principal').value) || 0;
+      const roi = Number(document.getElementById('loan-roi').value) || 0;
+      const date = document.getElementById('loan-date').value;
+      const lastSettled = document.getElementById('loan-last-settled').value || date;
+      const phone = document.getElementById('loan-phone').value.trim();
+      const notes = document.getElementById('loan-notes').value.trim();
+      if (!name || !loanId || principal <= 0) return;
+
+      if (phone) setBorrowerPhone(name, phone);
+      else if (!state.borrowers[normKey(name)]) state.borrowers[normKey(name)] = { name, phone: '' };
+
+      if (editId) {
+        const target = state.loans.find(l => l.id === editId);
+        if (target) {
+          Object.assign(target, { name, loanId, principal, roi, date, lastSettled, notes });
+          showToast(`Updated ${loanId}`);
+        }
+      } else {
+        state.loans.push({ id: uid('ln'), loanId, name, principal, roi, date, lastSettled, status: 'active', notes, lastReminded: '' });
+        addHistoryEntry({ loanId, name, type: 'new_loan', amount: principal, note: `${roi}%/mo` });
+        showToast(`Added loan ${loanId} (${formatINR(principal)})`);
+      }
+      saveState();
+      closeModal('modal-loan');
+      renderAll();
+    });
+
+    document.getElementById('btn-delete-loan').addEventListener('click', () => {
+      const id = document.getElementById('loan-edit-id').value;
+      const loan = state.loans.find(l => l.id === id);
+      if (!loan) return;
+      if (!confirm(`Delete loan ${loan.loanId} (${loan.name}) permanently?`)) return;
+      state.loans = state.loans.filter(l => l.id !== id);
+      saveState();
+      closeModal('modal-loan');
+      renderAll();
+      showToast(`Deleted ${loan.loanId}`);
+    });
+
+    document.getElementById('btn-toggle-close-loan').addEventListener('click', () => {
+      const id = document.getElementById('loan-edit-id').value;
+      const loan = state.loans.find(l => l.id === id);
+      if (!loan) return;
+      if (loan.status === 'closed') {
+        loan.status = 'active';
+        addHistoryEntry({ loanId: loan.loanId, name: loan.name, type: 'reopen', amount: loan.principal, note: 'Reopened loan' });
+        showToast(`Reopened ${loan.loanId}`);
+      } else {
+        loan.status = 'closed';
+        addHistoryEntry({ loanId: loan.loanId, name: loan.name, type: 'closure', amount: calcLoan(loan).balance, note: 'Marked closed manually' });
+        showToast(`Marked ${loan.loanId} closed`);
+      }
+      saveState();
+      closeModal('modal-loan');
+      renderAll();
+    });
+
+    // Settle modal events
+    document.querySelectorAll('.settle-type-btn').forEach(btn => {
+      btn.addEventListener('click', () => setSettleType(btn.dataset.settleType));
+    });
+    document.getElementById('settle-months').addEventListener('input', updateSettlePreview);
+    document.getElementById('settle-principal-amt').addEventListener('input', updateSettlePreview);
+
+    document.getElementById('form-settle').addEventListener('submit', e => {
+      e.preventDefault();
+      const id = document.getElementById('settle-loan-id').value;
+      const raw = state.loans.find(l => l.id === id);
+      if (!raw) return;
+      const loan = calcLoan(raw);
+      const note = document.getElementById('settle-note').value.trim();
+
+      if (ui.settleType === 'interest') {
+        const months = Math.max(1, parseInt(document.getElementById('settle-months').value, 10) || 1);
+        const amt = loan.monthlyInterest * months;
+        const prev = raw.lastSettled;
+        raw.lastSettled = addMonthsClamped(raw.lastSettled, months);
+        addHistoryEntry({ loanId: raw.loanId, name: raw.name, type: 'interest', amount: amt, months, prevSettled: prev, newSettled: raw.lastSettled, note });
+        showToast(`Settled ${months} mo interest (${formatINR(amt)}) on ${raw.loanId}`);
+      } else if (ui.settleType === 'principal') {
+        const amt = Number(document.getElementById('settle-principal-amt').value) || 0;
+        if (amt <= 0) { showToast('Enter a valid amount'); return; }
+        const prevP = raw.principal;
+        raw.principal = Math.max(0, raw.principal - amt);
+        if (raw.principal === 0) raw.status = 'closed';
+        addHistoryEntry({ loanId: raw.loanId, name: raw.name, type: 'principal', amount: amt, prevPrincipal: prevP, newPrincipal: raw.principal, note });
+        showToast(`Recorded ${formatINR(amt)} principal paid on ${raw.loanId}`);
+      } else {
+        const amt = loan.balance;
+        raw.status = 'closed';
+        addHistoryEntry({ loanId: raw.loanId, name: raw.name, type: 'closure', amount: amt, months: loan.monthsDue, note: note || 'Full settlement & close' });
+        showToast(`Closed ${raw.loanId} (${formatINR(amt)} collected)`);
+      }
+      saveState();
+      closeModal('modal-settle');
+      renderAll();
+    });
+
+    // Global delegated clicks (Loans table/cards, Borrowers, Reminders, History)
+    document.getElementById('app').addEventListener('click', e => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const id = btn.dataset.id;
+      const bkey = btn.dataset.bkey;
+
+      if (action === 'edit') openEditLoanModal(id);
+      if (action === 'settle') openSettleModal(id);
+      if (action === 'remind-loan') {
+        const raw = state.loans.find(l => l.id === id);
+        if (!raw) return;
+        const loan = calcLoan(raw);
+        const msg = buildReminderMessage({ name: loan.name, loans: [loan] });
+        raw.lastReminded = formatDisplayDate(todayISO());
+        saveState();
+        openWhatsApp(getBorrowerPhone(loan.name), msg);
+        renderAll();
+        showToast(`Opening WhatsApp for ${loan.loanId}`);
+      }
+      if (action === 'view-borrower-loans') {
+        ui.borrowerFilter = bkey;
+        ui.statusFilter = 'active';
+        switchTab('loans');
+        renderLoansTab(getAllComputedLoans());
+      }
+      if (action === 'wa-borrower' || action === 'copy-borrower') {
+        const g = getBorrowerGroups(getAllComputedLoans(), true).find(x => x.key === bkey);
+        if (!g) return;
+        const pending = g.loans.filter(l => l.monthsDue > 0 || l.calcStatus === 'soon');
+        const msg = buildReminderMessage({ name: g.name, loans: pending.length ? pending : g.loans });
+        if (action === 'wa-borrower') {
+          g.loans.forEach(l => { const orig = state.loans.find(x => x.id === l.id); if (orig) orig.lastReminded = formatDisplayDate(todayISO()); });
+          saveState();
+          openWhatsApp(g.phone, msg);
+          renderAll();
+          showToast(`Opening WhatsApp for ${g.name}`);
+        } else {
+          copyText(msg, `Copied summary for ${g.name}`);
+        }
+      }
+      if (action === 'rem-send-wa-group' || action === 'rem-send-sms-group' || action === 'rem-copy-group' || action === 'rem-mark-group') {
+        const all = getAllComputedLoans().filter(l => l.status !== 'closed' && (l.calcStatus === 'overdue' || (ui.includeSoonReminders && l.calcStatus === 'soon')));
+        const g = getBorrowerGroups(all, true).find(x => x.key === bkey);
+        if (!g) return;
+        const msg = buildReminderMessage({ name: g.name, loans: g.loans });
+        if (action === 'rem-copy-group') { copyText(msg, `Copied reminder for ${g.name}`); return; }
+        g.loans.forEach(l => { const orig = state.loans.find(x => x.id === l.id); if (orig) orig.lastReminded = formatDisplayDate(todayISO()); });
+        saveState();
+        renderAll();
+        if (action === 'rem-send-wa-group') { openWhatsApp(g.phone, msg); showToast(`Opening WhatsApp for ${g.name}`); }
+        if (action === 'rem-send-sms-group') { openSMS(g.phone, msg); showToast(`Opening SMS for ${g.name}`); }
+        if (action === 'rem-mark-group') showToast(`Marked ${g.name} as reminded`);
+      }
+      if (action === 'rem-send-wa-loan' || action === 'rem-send-sms-loan' || action === 'rem-copy-loan') {
+        const raw = state.loans.find(l => l.id === id);
+        if (!raw) return;
+        const loan = calcLoan(raw);
+        const msg = buildReminderMessage({ name: loan.name, loans: [loan] });
+        if (action === 'rem-copy-loan') { copyText(msg, `Copied reminder for ${loan.loanId}`); return; }
+        raw.lastReminded = formatDisplayDate(todayISO());
+        saveState();
+        renderAll();
+        if (action === 'rem-send-wa-loan') openWhatsApp(getBorrowerPhone(loan.name), msg);
+        if (action === 'rem-send-sms-loan') openSMS(getBorrowerPhone(loan.name), msg);
+      }
+      if (action === 'del-history') {
+        const hid = btn.dataset.hid;
+        state.history = state.history.filter(h => h.id !== hid);
+        saveState();
+        renderSyncTab();
+        showToast('History entry removed');
+      }
+    });
+
+    // Borrower phone inline save
+    document.getElementById('borrowers-list').addEventListener('change', e => {
+      const inp = e.target.closest('[data-action="save-borrower-phone"]');
+      if (!inp) return;
+      setBorrowerPhone(inp.dataset.bname, inp.value);
+      saveState();
+      renderAll();
+      showToast(`Phone saved for ${inp.dataset.bname}`);
+    });
+
+    document.getElementById('toggle-merge-paren').addEventListener('change', e => {
+      state.settings.mergeParenNames = e.target.checked;
+      ui.borrowerFilter = '';
+      saveState();
+      renderAll();
+    });
+
+    // Reminder settings
+    document.getElementById('rem-lang').addEventListener('change', e => {
+      state.settings.reminderLang = e.target.value;
+      saveState();
+      renderRemindersTab(getAllComputedLoans());
+    });
+    document.getElementById('rem-mode').addEventListener('change', e => {
+      state.settings.reminderMode = e.target.value;
+      saveState();
+      renderRemindersTab(getAllComputedLoans());
+    });
+    document.getElementById('rem-upi').addEventListener('input', e => {
+      state.settings.upiId = e.target.value.trim();
+      saveState();
+      renderRemindersTab(getAllComputedLoans());
+    });
+    document.getElementById('rem-business').addEventListener('input', e => {
+      state.settings.businessName = e.target.value;
+      saveState();
+      renderHeaderAndKPIs(getAllComputedLoans());
+      renderRemindersTab(getAllComputedLoans());
+    });
+    document.getElementById('rem-template').addEventListener('input', e => {
+      const lang = state.settings.reminderLang || 'hinglish';
+      state.settings.customTemplates[lang] = e.target.value;
+      saveState();
+    });
+    document.getElementById('btn-reset-template').addEventListener('click', () => {
+      const lang = state.settings.reminderLang || 'hinglish';
+      state.settings.customTemplates[lang] = DEFAULT_TEMPLATES[lang];
+      saveState();
+      renderRemindersTab(getAllComputedLoans());
+      showToast('Template reset to default');
+    });
+    document.getElementById('toggle-include-soon').addEventListener('change', e => {
+      ui.includeSoonReminders = e.target.checked;
+      renderRemindersTab(getAllComputedLoans());
+    });
+
+    // Sync & Backup events
+    document.getElementById('btn-save-sync-url').addEventListener('click', () => {
+      state.settings.syncUrl = document.getElementById('sync-url-input').value.trim();
+      saveState(true);
+      renderAll();
+      if (state.settings.syncUrl) showToast('Sync URL saved! Click Pull or Push to sync.');
+      else showToast('Cloud sync disconnected');
+    });
+    document.getElementById('toggle-auto-sync').addEventListener('change', e => {
+      state.settings.autoSync = e.target.checked;
+      saveState(true);
+    });
+    document.getElementById('btn-cloud-push').addEventListener('click', () => pushToCloud(false));
+    document.getElementById('btn-cloud-pull').addEventListener('click', pullFromCloud);
+    document.getElementById('btn-copy-gas').addEventListener('click', () => copyText(GOOGLE_APPS_SCRIPT_CODE, 'Google Apps Script copied!'));
+
+    document.getElementById('btn-export-csv').addEventListener('click', exportLoansCSV);
+    document.getElementById('btn-export-history-csv').addEventListener('click', exportHistoryCSV);
+    document.getElementById('input-import-csv').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => importLoansCSV(ev.target.result);
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      downloadFile(JSON.stringify(state, null, 2), `Lending_Backup_${todayISO()}.json`, 'application/json');
+      showToast('Full backup JSON downloaded!');
+    });
+    document.getElementById('input-import-json').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!Array.isArray(parsed.loans)) throw new Error('Invalid backup');
+          state = parsed;
+          saveState();
+          renderAll();
+          showToast(`Restored ${state.loans.length} loans from backup!`);
+        } catch {
+          showToast('Invalid JSON backup file');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+    document.getElementById('btn-reset-demo').addEventListener('click', () => {
+      if (!confirm('Clear all locally stored loans and history from this device?')) return;
+      state = makeDefaultState();
+      saveState();
+      renderAll();
+      showToast('Local data cleared');
+    });
+
+    // Initial render
+    renderAll();
+  </script>
+</body>
+</html>
