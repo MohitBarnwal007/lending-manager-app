@@ -1877,6 +1877,7 @@ function jsonOut(obj) {
         });
         const data = await res.json();
         if (!data.ok) throw new Error(data.error || 'Sync failed');
+        if (data.updatedAt) lastPulledUpdatedAt = data.updatedAt;
         const now = new Date();
         state.settings.lastSynced = `${formatDisplayDate(todayISO())} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
         saveState(true);
@@ -1901,6 +1902,7 @@ function jsonOut(obj) {
         if (data.empty) {
           showToast('Sheet is empty — click "Push to Sheet" first');
         } else if (data.state && Array.isArray(data.state.loans)) {
+          if (data.updatedAt) lastPulledUpdatedAt = data.updatedAt;
           const keepUrl = state.settings.syncUrl;
           const keepAuto = state.settings.autoSync;
           state = data.state;
@@ -2309,8 +2311,83 @@ function jsonOut(obj) {
       showToast('Local data cleared');
     });
 
-    // Initial render
+    // Track last cloud updatedAt to avoid needless overwrites
+    let lastPulledUpdatedAt = '';
+
+    // Upgrade: silent background pull when opening app or returning to tab
+    async function autoPullIfNeeded(force = false) {
+      const url = (state.settings.syncUrl || '').trim();
+      if (!url || ui.syncing || syncTimer) return;
+      try {
+        const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}action=load&t=${Date.now()}`);
+        const data = await res.json();
+        if (data && data.state && Array.isArray(data.state.loans)) {
+          const remoteTs = data.updatedAt || '';
+          const shouldApply = force || state.loans.length === 0 || (remoteTs && remoteTs !== lastPulledUpdatedAt);
+          if (shouldApply) {
+            const keepUrl = state.settings.syncUrl;
+            const keepAuto = state.settings.autoSync;
+            state = {
+              ...makeDefaultState(),
+              ...data.state,
+              settings: {
+                ...makeDefaultState().settings,
+                ...(data.state.settings || {}),
+                syncUrl: keepUrl,
+                autoSync: keepAuto,
+                customTemplates: {
+                  ...DEFAULT_TEMPLATES,
+                  ...((data.state.settings && data.state.settings.customTemplates) || {})
+                }
+              }
+            };
+            lastPulledUpdatedAt = remoteTs;
+            const now = new Date();
+            state.settings.lastSynced = `${formatDisplayDate(todayISO())} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+            saveState(true);
+            renderAll();
+            if (force) showToast(`Loaded ${state.loans.length} loans!`);
+          }
+        }
+      } catch (e) {
+        if (force) showToast('Sync connection issue — check Sheet URL');
+      }
+    }
+
+    // Upgrade: 1-tap setup via ?sync=<Apps Script URL>
+    function handleSyncQueryParam() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const syncParam = (params.get('sync') || '').trim();
+        if (syncParam && syncParam.startsWith('https://script.google.com/macros/s/')) {
+          state.settings.syncUrl = syncParam;
+          state.settings.autoSync = true;
+          saveState(true);
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState({}, document.title, window.location.pathname);
+          }
+          showToast('Cloud Sync connected! Loading your loans...');
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    // Re-sync whenever user switches back to this app/tab on phone or laptop
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && state.settings.autoSync && state.settings.syncUrl) {
+        autoPullIfNeeded(false);
+      }
+    });
+
+    // Initial render + auto-sync bootstrap
+    const connectedFromUrl = handleSyncQueryParam();
     renderAll();
+    if (connectedFromUrl) {
+      autoPullIfNeeded(true);
+    } else if (state.settings.autoSync && state.settings.syncUrl) {
+      autoPullIfNeeded(false);
+    }
   </script>
 </body>
 </html>
